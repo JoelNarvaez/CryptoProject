@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptoLink</title>
+<link rel="stylesheet" href="estilos.css">
+<script>
+  // Aplica el tema guardado antes de pintar, para que no parpadee. Si no hay, arranca en oscuro
+  var t = 'dark';
+  try { t = localStorage.getItem('cryptolink-modo') || 'dark'; } catch (e) {}
+  document.documentElement.dataset.theme = t;
+</script>
+</head>
+<body>
+
+<!-- Iconos (se usan con <svg><use href="#i-nombre"/></svg>) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-acento" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-a"/><stop offset="1" class="stop-b"/></linearGradient>
+    <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-area-a"/><stop offset="1" class="stop-area-b"/></linearGradient>
+    <linearGradient id="g-rosa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-rosa-a"/><stop offset="1" class="stop-rosa-b"/></linearGradient>
+    <filter id="f-brillo" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
+  <symbol id="i-recibir" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-red" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+  <symbol id="i-registro" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-escudo-candado" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.2 11V9.6a1.8 1.8 0 0 1 3.6 0V11"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ojo-no" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></symbol>
+  <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="i-flecha-arriba" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-flecha-abajo" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ============ BARRA LATERAL ============ -->
+  <aside class="lateral">
+    <div class="marca">
+      <div class="logo"><svg><use href="#i-escudo-candado"/></svg></div>
+      <div>
+        <div class="marca-nombre">CryptoLink</div>
+        <div class="marca-equipo" id="marca-equipo">Comunicación segura</div>
+      </div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <button class="menu-item activo" data-pagina="panel"><svg><use href="#i-panel"/></svg><span>Panel</span></button>
+      <button class="menu-item" data-pagina="enviar"><svg><use href="#i-enviar"/></svg><span>Enviar</span><span class="menu-insignia" id="insignia-enviar" hidden></span></button>
+      <button class="menu-item" data-pagina="recibir"><svg><use href="#i-recibir"/></svg><span>Recibir</span><span class="menu-insignia" id="insignia-recibir" hidden></span></button>
+      <button class="menu-item" data-pagina="macs"><svg><use href="#i-red"/></svg><span>Equipos autorizados</span></button>
+      <button class="menu-item" data-pagina="registro"><svg><use href="#i-registro"/></svg><span>Registro</span></button>
+    </nav>
+
+    <div class="lateral-pie">
+      <button class="boton-tema" id="boton-tema" title="Cambiar entre modo claro y oscuro">
+        <svg class="icono-sol"><use href="#i-sol"/></svg>
+        <svg class="icono-luna"><use href="#i-luna"/></svg>
+        <span class="texto-claro">Modo oscuro</span>
+        <span class="texto-oscuro">Modo claro</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============ CONTENIDO ============ -->
+  <main class="principal">
+    <header class="barra">
+      <div>
+        <h1 id="titulo-pagina">Panel</h1>
+        <p id="subtitulo-pagina">Resumen de la actividad de este equipo</p>
+      </div>
+      <div class="barra-acciones">
+        <button class="estado-receptor" id="chip-receptor" title="Ir a Recibir">
+          <span class="punto"></span><span id="chip-receptor-texto">Receptor detenido</span>
+        </button>
+        <div class="equipo-mini">
+          <svg><use href="#i-monitor"/></svg>
+          <span id="barra-equipo">—</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="contenido">
+
+      <!-- ============ PANEL ============ -->
+      <div class="pagina activa" id="pagina-panel">
+        <div class="rejilla-panel">
+
+          <article class="tarjeta hero">
+            <div class="hero-estado">
+              <div class="hero-texto">
+                <div class="hero-titulo"><span class="hero-punto" id="hero-punto"></span><span id="hero-titulo">Receptor detenido</span></div>
+                <p class="hero-sub" id="hero-sub">Puedes enviar, pero nadie te puede mandar nada hasta que lo inicies.</p>
+              </div>
+              <div class="hero-acciones">
+                <button class="boton boton-fantasma" id="hero-receptor"><svg><use href="#i-play"/></svg><span>Iniciar receptor</span></button>
+                <button class="boton boton-principal" id="hero-enviar"><svg><use href="#i-enviar"/></svg>Enviar mensaje</button>
+              </div>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong id="stat-enviados">0</strong><span>enviados íntegros</span></div>
+              <div class="hero-stat"><strong id="stat-recibidos">0</strong><span>recibidos íntegros</span></div>
+              <div class="hero-stat alerta"><strong id="stat-alertas">0</strong><span>ataques detenidos</span></div>
+            </div>
+          </article>
+
+          <article class="tarjeta integridad">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Integridad</div>
+                <div class="tarjeta-sub">Paquetes que llegaron a este equipo</div>
+              </div>
+            </div>
+            <div class="dona" id="dona-integridad"></div>
+            <div class="leyenda">
+              <span><i class="bolita acento"></i>Íntegros</span>
+              <span><i class="bolita rosa"></i>Bloqueados</span>
+            </div>
+            <div class="separador"></div>
+            <div class="mini-titulo">Dónde se detuvieron</div>
+            <ul class="detecciones" id="detecciones"></ul>
+          </article>
+
+          <article class="tarjeta semana">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Últimos 7 días</div>
+                <div class="tarjeta-sub">Transferencias por día</div>
+              </div>
+              <div class="leyenda">
+                <span><i class="bolita acento"></i>Enviados</span>
+                <span><i class="bolita rosa"></i>Recibidos</span>
+              </div>
+            </div>
+            <div class="grafica-semana" id="grafica-semana"></div>
+          </article>
+
+          <article class="tarjeta actividad">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Actividad reciente</div>
+                <div class="tarjeta-sub">Solo datos de la transferencia, nunca el contenido</div>
+              </div>
+              <button class="boton boton-fantasma boton-chico" id="boton-borrar-historial"><svg><use href="#i-basura"/></svg>Borrar historial</button>
+            </div>
+            <div class="tabla-contenedor">
+              <table class="tabla">
+                <thead><tr><th>Hora</th><th>Dirección</th><th>Contenido</th><th>Tamaño</th><th>Equipo</th><th>Resultado</th></tr></thead>
+                <tbody id="tabla-actividad"></tbody>
+              </table>
+              <div class="vacio" id="actividad-vacia">Todavía no hay transferencias. Las que hagas aparecerán aquí.</div>
+            </div>
+          </article>
+
+          <article class="tarjeta equipo">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Este equipo</div>
+                <div class="tarjeta-sub">Datos que le das a la otra PC</div>
+              </div>
+              <span class="pildora" id="equipo-puerto">Puerto 5050</span>
+            </div>
+            <div class="interfaces" id="interfaces-panel"></div>
+            <div class="huella">
+              <div class="huella-titulo"><svg><use href="#i-llave"/></svg>Huella de la llave pública RSA</div>
+              <code id="huella-llave">—</code>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- ============ ENVIAR ============ -->
+      <div class="pagina" id="pagina-enviar">
+        <div class="rejilla-dos">
+
+          <article class="tarjeta formulario">
+            <section class="seccion">
+              <div class="seccion-cabeza"><span class="seccion-num">1</span>Destino</div>
+              <div class="campo">
+                <label for="campo-ip">IP del equipo receptor</label>
+                <div class="campo-con-boton">
+                  <input id="campo-ip" class="entrada mono" placeholder="Ej. 192.168.137.20" autocomplete="off" spellcheck="false">
+                  <button class="boton boton-suave" id="boton-verificar"><svg><use href="#i-buscar"/></svg>Verificar</button>
+                </div>
+                <div class="verificacion" id="verificacion" hidden></div>
+              </div>
+            </section>
+
+            <section class="seccion">
+              <div class="seccion-cabeza"><span class="seccion-num">2</span>Contenido
+                <div class="segmentado" id="selector-modo">
+                  <button class="activo" data-modo="mensaje"><svg><use href="#i-mensaje"/></svg>Mensaje</button>
+                  <button data-modo="archivo"><svg><use href="#i-archivo"/></svg>Archivo</button>
+                </div>
+              </div>
+              <div id="modo-mensaje">
+                <textarea id="campo-mensaje" class="entrada" rows="4" placeholder="Escribe el mensaje confidencial…"></textarea>
+                <div class="contador" id="contador-mensaje">0 bytes</div>
+              </div>
+              <div id="modo-archivo" hidden>
+                <button class="zona-archivo" id="boton-archivo">
+                  <div class="zona-icono"><svg><use href="#i-archivo"/></svg></div>
+                  <div class="zona-texto">
+                    <strong id="archivo-nombre">Seleccionar archivo</strong>
+                    <span id="archivo-detalle">Hasta 1 GB · se procesa por bloques de 1 MB</span>
+                  </div>
+                </button>
+                <div class="medidor" id="medidor-archivo" hidden><div class="medidor-relleno" id="medidor-archivo-relleno"></div></div>
+              </div>
+            </section>
+
+            <section class="seccion">
+              <div class="seccion-cabeza"><span class="seccion-num">3</span>Password</div>
+              <div class="campo-doble">
+                <div class="campo">
+                  <label for="campo-password">Password</label>
+                  <div class="entrada-icono">
+                    <input id="campo-password" class="entrada" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                    <button class="ver-password" data-objetivo="campo-password" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
+                  </div>
+                </div>
+                <div class="campo">
+                  <label for="campo-password2">Confirmar</label>
+                  <div class="entrada-icono">
+                    <input id="campo-password2" class="entrada" type="password" placeholder="Repite el password" autocomplete="new-password">
+                    <button class="ver-password" data-objetivo="campo-password2" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="fuerza" id="fuerza">
+                <div class="fuerza-barras"><i></i><i></i><i></i><i></i></div>
+                <span id="fuerza-texto">Se transforma con PBKDF2 (200,000 vueltas); nunca viaja tal cual</span>
+              </div>
+            </section>
+
+            <details class="avanzado" id="avanzado">
+              <summary>
+                <svg><use href="#i-alerta"/></svg>
+                <span>Simulador de ataques</span>
+                <span class="avanzado-valor" id="ataque-elegido">Sin ataque</span>
+              </summary>
+              <p class="avanzado-nota">Altera el paquete solo en el primer intento, para mostrar que el receptor lo detecta y se recupera.</p>
+              <div class="ataques" id="selector-ataque">
+                <button class="ataque activo" data-ataque="0"><strong>Sin ataque</strong><span>Envío normal</span></button>
+                <button class="ataque" data-ataque="1"><strong>Password cifrado</strong><span>Lo detecta BLAKE2</span></button>
+                <button class="ataque" data-ataque="2"><strong>Mensaje cifrado</strong><span>Lo detecta SHA-512</span></button>
+                <button class="ataque" data-ataque="3"><strong>Mensaje + SHA-512</strong><span>Lo detecta SHA-384</span></button>
+              </div>
+            </details>
+
+            <button class="boton boton-principal boton-grande" id="boton-enviar">
+              <svg><use href="#i-enviar"/></svg><span>Cifrar y enviar</span>
+            </button>
+          </article>
+
+          <article class="tarjeta proceso">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Proceso de envío</div>
+                <div class="tarjeta-sub" id="envio-sub">Aparece aquí paso a paso al enviar</div>
+              </div>
+              <div class="intentos" id="intentos" title="Intentos (máximo 3)"><i></i><i></i><i></i></div>
+            </div>
+            <div class="banda-ataque" id="banda-ataque" hidden><svg><use href="#i-alerta"/></svg><span></span></div>
+            <ol class="linea-tiempo" id="linea-envio"></ol>
+            <div class="resultado" id="resultado-envio" hidden></div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- ============ RECIBIR ============ -->
+      <div class="pagina" id="pagina-recibir">
+        <div class="rejilla-dos">
+
+          <div class="columna">
+            <article class="tarjeta receptor">
+              <div class="radar" id="radar">
+                <div class="radar-centro"><svg><use href="#i-wifi"/></svg></div>
+              </div>
+              <div class="receptor-estado" id="receptor-estado">Receptor detenido</div>
+              <div class="receptor-sub" id="receptor-sub">Inícialo para que otro equipo te pueda enviar mensajes</div>
+              <button class="boton boton-principal boton-grande" id="boton-receptor">
+                <svg><use href="#i-play"/></svg><span>Iniciar receptor</span>
+              </button>
+            </article>
+
+            <article class="tarjeta">
+              <div class="tarjeta-cabecera">
+                <div>
+                  <div class="tarjeta-titulo">Datos para el emisor</div>
+                  <div class="tarjeta-sub">El emisor necesita tu IP y registrar tu MAC</div>
+                </div>
+              </div>
+              <div class="interfaces" id="interfaces-recibir"></div>
+            </article>
+          </div>
+
+          <div class="columna">
+            <article class="tarjeta proceso">
+              <div class="tarjeta-cabecera">
+                <div>
+                  <div class="tarjeta-titulo">Validación del paquete</div>
+                  <div class="tarjeta-sub" id="recepcion-sub">Se valida antes de descifrar: 9 → 11 → 12 → 10 → 13</div>
+                </div>
+              </div>
+              <ol class="linea-tiempo" id="linea-recepcion"></ol>
+              <div class="resultado" id="resultado-recepcion" hidden></div>
+            </article>
+
+            <article class="tarjeta">
+              <div class="tarjeta-cabecera">
+                <div>
+                  <div class="tarjeta-titulo">Bandeja de entrada</div>
+                  <div class="tarjeta-sub">Mensajes de esta sesión (no se guardan en disco)</div>
+                </div>
+                <button class="boton boton-fantasma boton-chico" id="boton-carpeta"><svg><use href="#i-carpeta"/></svg>Abrir carpeta</button>
+              </div>
+              <div class="bandeja" id="bandeja"></div>
+              <div class="vacio" id="bandeja-vacia">Aún no llega ningún mensaje.</div>
+            </article>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ============ EQUIPOS AUTORIZADOS ============ -->
+      <div class="pagina" id="pagina-macs">
+        <div class="rejilla-dos rejilla-macs">
+
+          <div class="columna">
+            <article class="tarjeta formulario">
+              <div class="tarjeta-cabecera">
+                <div>
+                  <div class="tarjeta-titulo">Registrar equipo</div>
+                  <div class="tarjeta-sub">Solo las MAC registradas pueden enviar o recibir</div>
+                </div>
+              </div>
+              <div class="campo">
+                <label for="campo-mac-nombre">Nombre del equipo</label>
+                <input id="campo-mac-nombre" class="entrada" placeholder="Ej. Laptop del profe" autocomplete="off">
+              </div>
+              <div class="campo">
+                <label for="campo-mac">Dirección MAC</label>
+                <input id="campo-mac" class="entrada mono" placeholder="AA-BB-CC-DD-EE-FF" maxlength="17" autocomplete="off" spellcheck="false">
+              </div>
+              <button class="boton boton-principal" id="boton-registrar-mac"><svg><use href="#i-mas"/></svg><span>Registrar MAC</span></button>
+            </article>
+
+            <article class="tarjeta">
+              <div class="tarjeta-cabecera">
+                <div>
+                  <div class="tarjeta-titulo">MAC de este equipo</div>
+                  <div class="tarjeta-sub">Regístrala si vas a probar emisor y receptor en la misma PC</div>
+                </div>
+              </div>
+              <div class="interfaces" id="interfaces-macs"></div>
+            </article>
+          </div>
+
+          <article class="tarjeta">
+            <div class="tarjeta-cabecera">
+              <div>
+                <div class="tarjeta-titulo">Lista blanca</div>
+                <div class="tarjeta-sub" id="macs-sub">0 equipos autorizados</div>
+              </div>
+            </div>
+            <div class="lista-macs" id="lista-macs"></div>
+            <div class="vacio" id="macs-vacia">No hay MAC registradas, así que se rechazan todas las conexiones. Registra la del otro equipo para empezar.</div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- ============ REGISTRO ============ -->
+      <div class="pagina" id="pagina-registro">
+        <article class="tarjeta tarjeta-registro">
+          <div class="tarjeta-cabecera">
+            <div>
+              <div class="tarjeta-titulo">Registro de eventos</div>
+              <div class="tarjeta-sub">Todo lo que hacen el emisor y el receptor en esta sesión</div>
+            </div>
+            <div class="filtros" id="filtros-registro">
+              <button class="activo" data-filtro="todo">Todo</button>
+              <button data-filtro="envio">Envío</button>
+              <button data-filtro="recepcion">Recepción</button>
+              <button data-filtro="alertas">Alertas</button>
+              <button class="filtro-limpiar" id="boton-limpiar-registro" title="Limpiar registro"><svg><use href="#i-basura"/></svg></button>
+            </div>
+          </div>
+          <div class="consola" id="consola"></div>
+          <div class="vacio" id="consola-vacia">Sin eventos todavía.</div>
+        </article>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<div class="avisos" id="avisos"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
