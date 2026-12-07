@@ -77,7 +77,8 @@ def procesar_paquete(encabezado):
 
     # ---------- PASO 13: validar SHA-384 del mensaje original ----------
     print("[Paso 13] Validando SHA-384 del mensaje original...")
-    if cripto.sha384_archivo(RUTA_DESCIFRADO) != hash_sha384:
+    # Incluye el nombre y el tipo que llegaron en el encabezado: si los cambiaron, no coincide
+    if cripto.sha384_mensaje(RUTA_DESCIFRADO, nombre_archivo, es_texto) != hash_sha384:
         return fallo("VULNERACION DETECTADA: el SHA-384 no coincide")
     print("  Correcto")
 

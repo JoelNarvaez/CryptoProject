@@ -92,7 +92,8 @@ def armar_paquete(ruta_contenido, nombre_archivo, es_texto, password, llave_publ
     # Devuelve (encabezado con los hashes, ruta del archivo cifrado)
 
     # PASO 3: SHA-384 del mensaje original
-    hash_sha384 = cripto.sha384_archivo(ruta_contenido)
+    # (incluye el nombre y el tipo, para que no se puedan cambiar en el camino)
+    hash_sha384 = cripto.sha384_mensaje(ruta_contenido, nombre_archivo, es_texto)
     print("[Paso 3] SHA-384 del mensaje original:", hash_sha384)
 
     # PASO 4: Camellia para el mensaje y RSA para el password

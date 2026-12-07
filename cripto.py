@@ -3,6 +3,7 @@
 # sin llenar la memoria RAM.
 
 import hashlib
+import json
 import os
 
 from cryptography.hazmat.primitives import hashes, padding, serialization
@@ -28,8 +29,14 @@ def hash_de_archivo(ruta, algoritmo):
     return algoritmo.hexdigest()
 
 
-def sha384_archivo(ruta):
-    return hash_de_archivo(ruta, hashlib.sha384())
+def sha384_mensaje(ruta, nombre_archivo, es_texto):
+    # SHA-384 del mensaje original JUNTO con su nombre y su tipo (texto o archivo).
+    # El nombre y el tipo viajan sin cifrar en el encabezado; al meterlos en este hash,
+    # si alguien los cambia en el camino, el paso 13 lo detecta.
+    # El atacante no puede recalcular este hash porque no conoce el mensaje original.
+    algoritmo = hashlib.sha384()
+    algoritmo.update(json.dumps([nombre_archivo, es_texto]).encode() + b"\n")
+    return hash_de_archivo(ruta, algoritmo)
 
 
 def sha512_archivo(ruta):

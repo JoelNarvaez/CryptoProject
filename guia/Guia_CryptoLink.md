@@ -90,7 +90,7 @@ Se usan para comprobar que nada se alteró. El emisor calcula el hash, el recept
 
 | Hash | Sobre qué se calcula | Para qué |
 |---|---|---|
-| SHA-384 | El mensaje **original** (antes de cifrar) | Confirmar al final que lo descifrado es exactamente lo que se envió |
+| SHA-384 | El mensaje **original** (antes de cifrar), junto con su **nombre** y si es **texto o archivo** | Confirmar al final que lo descifrado es exactamente lo que se envió, con el mismo nombre y tipo |
 | SHA-512 | El mensaje **cifrado** | Detectar alteraciones en el camino **antes** de descifrar |
 | BLAKE2b | El **password cifrado** | Detectar si alteraron el password cifrado |
 
@@ -141,7 +141,7 @@ CryptoProject/
 
 | Archivo | Funciones principales |
 |---|---|
-| `cripto.py` | `sha384_archivo`, `sha512_archivo`, `blake2`, `derivar_llave`, `cifrar_archivo_camellia`, `descifrar_archivo_camellia`, `cargar_llaves`, `cifrar_rsa`, `descifrar_rsa` |
+| `cripto.py` | `sha384_mensaje`, `sha512_archivo`, `blake2`, `derivar_llave`, `cifrar_archivo_camellia`, `descifrar_archivo_camellia`, `cargar_llaves`, `cifrar_rsa`, `descifrar_rsa` |
 | `red.py` | `mis_interfaces` (IP y MAC de esta PC), `obtener_mac` (MAC de otra IP), `enviar` (manda y espera respuesta), `responder` |
 | `macs.py` | `normalizar`, `cargar`, `guardar`, `esta_autorizada`, `menu` |
 | `emisor.py` | `conectar`, `capturar_contenido`, `pedir_password`, `armar_paquete`, `simular_ataque`, `enviar_con_reintentos` |
@@ -211,6 +211,8 @@ A esto le siguen los bytes del archivo cifrado: 16 de IV más el contenido cifra
 Respuesta: `{"estado": "Sistema listo, mensaje integro", "reenviar": false}`, o un error con `"reenviar": true`.
 
 > **¿Por qué los hashes viajan junto al mensaje?** El profe dijo que nosotros decidimos cómo mandarlos. Un atacante podría cambiar un hash, pero entonces no coincidiría con los datos y se detecta. Para "arreglar" el SHA-384 necesitaría conocer el mensaje original, y no puede descifrarlo sin la llave privada.
+>
+> **¿Y el nombre del archivo y `es_texto`?** Viajan sin cifrar en el encabezado, así que un atacante los puede cambiar (por ejemplo `tarea.pdf` → `virus.exe`). Por eso el SHA-384 se calcula sobre el nombre, el tipo y el contenido juntos: si cambian el nombre o el tipo, el paso 13 lo detecta como vulneración.
 
 ---
 
@@ -240,7 +242,7 @@ Luego pide el **password** (`pedir_password`).
 
 ### Paso 3: SHA-384 del original (`armar_paquete`)
 
-`cripto.sha384_archivo(ruta)` lee el archivo en bloques de 1 MB y calcula la huella.
+`cripto.sha384_mensaje(ruta, nombre_archivo, es_texto)` mete primero el nombre y el tipo, luego lee el archivo en bloques de 1 MB y calcula la huella.
 
 ### Paso 4: cifrado simétrico y asimétrico (`armar_paquete`)
 
@@ -298,7 +300,7 @@ La rúbrica enumera los pasos 9, 10, 11, 12 y 13, pero el sistema los ejecuta en
 |---|---|---|
 | 1 | Pedir IP, capturar MAC, solicitar llave pública | `emisor.conectar`, `red.obtener_mac`, `enviar_con_reintentos` (Paso 1) |
 | 2 | Mensaje o documento de cualquier extensión | `emisor.capturar_contenido` |
-| 3 | SHA-384 del original | `armar_paquete` → `cripto.sha384_archivo` |
+| 3 | SHA-384 del original | `armar_paquete` → `cripto.sha384_mensaje` |
 | 4 | Camellia al mensaje, RSA al password | `armar_paquete` → `derivar_llave`, `cifrar_archivo_camellia`, `cifrar_rsa` |
 | 5 | SHA-512 del cifrado | `armar_paquete` → `cripto.sha512_archivo` |
 | 6 | BLAKE2 del password cifrado | `armar_paquete` → `cripto.blake2` |
@@ -533,7 +535,7 @@ Lo pide la rúbrica. Camellia tiene el mismo nivel de seguridad que AES (bloques
 | RSA de 4096 bits | `cripto.py` → `key_size=2048` en `cargar_llaves` (borrar `llave_privada.pem` para que se regenere) |
 | Más iteraciones de PBKDF2 | `cripto.py` → `iterations=200_000` en `derivar_llave` |
 | Largo mínimo del password | `emisor.py` → `if len(password) < 8` en `pedir_password` |
-| Cambiar un hash (ej. SHA-384 por SHA3-384) | `cripto.py` → `sha384_archivo` usa `hashlib.sha384()`; cambiarlo por `hashlib.sha3_384()` |
+| Cambiar un hash (ej. SHA-384 por SHA3-384) | `cripto.py` → `sha384_mensaje` usa `hashlib.sha384()`; cambiarlo por `hashlib.sha3_384()` |
 | Usar BLAKE2s en lugar de BLAKE2b | `cripto.py` → `blake2` usa `hashlib.blake2b`; cambiar a `hashlib.blake2s` |
 | Cambiar Camellia por AES | `cripto.py` → importar `AES` de `cryptography.hazmat.primitives.ciphers.algorithms` y reemplazar `Camellia(llave)` por `AES(llave)` en las dos funciones |
 | Agregar otro ataque | `emisor.py` → `elegir_ataque` (agregar la opción) y `simular_ataque` (agregar el `elif`) |

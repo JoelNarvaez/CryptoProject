@@ -280,7 +280,8 @@ class Api:
 
         # PASO 3: SHA-384 del mensaje original
         self._paso_envio(3, "activo", "Calculando SHA-384 del original…")
-        hash_sha384 = cripto.sha384_archivo(ruta_contenido)
+        # (incluye el nombre y el tipo, para que no se puedan cambiar en el camino)
+        hash_sha384 = cripto.sha384_mensaje(ruta_contenido, nombre_archivo, es_texto)
         self._paso_envio(3, "ok", "SHA-384 del mensaje original", hash_sha384)
 
         # PASO 4: Camellia para el mensaje y RSA para el password
@@ -496,7 +497,8 @@ class Api:
 
         # PASO 13: validar SHA-384 del mensaje original
         self._paso_recepcion(13, "activo", "Validando SHA-384 del mensaje original…")
-        if cripto.sha384_archivo(RUTA_DESCIFRADO) != hash_sha384:
+        # Incluye el nombre y el tipo que llegaron en el encabezado: si los cambiaron, no coincide
+        if cripto.sha384_mensaje(RUTA_DESCIFRADO, nombre_archivo, es_texto) != hash_sha384:
             return self._fallo(13, "VULNERACIÓN DETECTADA: el SHA-384 no coincide", registro)
         self._paso_recepcion(13, "ok", "SHA-384 correcto: el mensaje llegó íntegro", hash_sha384)
 

@@ -38,6 +38,8 @@ ATAQUES = {
     "4": ("Alterar el SHA-384 que viaja en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
     "5": ("Romper el encabezado (mandar basura)", "El receptor dice que el paquete llego danado"),
     "6": ("Cambiar la llave publica por una del atacante", "Falla el paso 12 (RSA) y las huellas no coinciden"),
+    "7": ("Cambiar el nombre del archivo en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
+    "8": ("Cambiar si es texto o archivo en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
 }
 
 
@@ -103,6 +105,15 @@ def alterar_paquete(ataque, encabezado, ruta_datos):
         print("  *** Se reemplazo el encabezado por basura")
         return b"#### ENCABEZADO ALTERADO POR EL ATACANTE ####\n"
 
+    elif ataque == "7":
+        original = encabezado.get("nombre_archivo") or "(mensaje de texto)"
+        encabezado["nombre_archivo"] = "MODIFICADO_" + (encabezado.get("nombre_archivo") or "mensaje.txt")
+        print(f"  *** Se cambio el nombre: {original} -> {encabezado['nombre_archivo']}")
+
+    elif ataque == "8":
+        encabezado["es_texto"] = not encabezado.get("es_texto")
+        print(f"  *** Se cambio es_texto a {encabezado['es_texto']}")
+
     return (json.dumps(encabezado) + "\n").encode()
 
 
@@ -147,7 +158,7 @@ def atender(cliente, origen, config, estado):
             estado["paquetes"] += 1
             print(f"\nPaquete #{estado['paquetes']} de {origen}: "
                   f"{os.path.getsize(ruta_datos):,} bytes cifrados")
-            if atacar and config.ataque in ("1", "2", "3", "4", "5"):
+            if atacar and config.ataque in ("1", "2", "3", "4", "5", "7", "8"):
                 linea = alterar_paquete(config.ataque, encabezado, ruta_datos)
             else:
                 print("  Se reenvia sin cambios")
@@ -215,7 +226,7 @@ def preguntar(config):
 def main():
     parser = argparse.ArgumentParser(description="Proxy atacante para probar CryptoLink")
     parser.add_argument("--receptor", help="IP del receptor real")
-    parser.add_argument("--ataque", help="Numero de ataque (0 a 6)")
+    parser.add_argument("--ataque", help="Numero de ataque (0 a 8)")
     parser.add_argument("--aplicar", choices=["primero", "todos"], help="A que paquetes se aplica")
     parser.add_argument("--escuchar", default="0.0.0.0", help="IP donde escucha el proxy")
     parser.add_argument("--puerto", type=int, default=PUERTO, help="Puerto donde escucha el proxy")
