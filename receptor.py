@@ -1,4 +1,4 @@
-# CryptoLink - RECEPTOR
+# NetLock - RECEPTOR
 # Espera paquetes del emisor, los valida y los descifra.
 # Si algo viene mal, borra todo lo recibido y le pide al emisor repetir la comunicacion.
 
@@ -219,7 +219,7 @@ def iniciar_receptor():
 # ---------- Programa principal ----------
 def main():
     while True:
-        print("\n=========== CryptoLink - RECEPTOR ===========")
+        print("\n=========== NetLock - RECEPTOR ===========")
         print("  1) Iniciar receptor")
         print("  2) MAC autorizadas")
         print("  0) Salir")

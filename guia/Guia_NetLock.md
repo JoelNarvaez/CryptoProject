@@ -1,4 +1,4 @@
-# CryptoLink: guía completa del proyecto
+# NetLock: guía completa del proyecto
 
 Sistema de comunicación segura punto a punto entre dos equipos de la misma red.
 
@@ -8,7 +8,7 @@ Sistema de comunicación segura punto a punto entre dos equipos de la misma red.
 
 ## Índice
 
-1. Qué es CryptoLink
+1. Qué es NetLock
 2. Conceptos que hay que dominar
 3. Arquitectura: archivos y carpetas
 4. Cómo viajan los datos por la red
@@ -30,9 +30,9 @@ Sistema de comunicación segura punto a punto entre dos equipos de la misma red.
 
 ---
 
-## 1. Qué es CryptoLink
+## 1. Qué es NetLock
 
-CryptoLink son dos programas de consola escritos en Python:
+NetLock son dos programas de consola escritos en Python:
 
 - **Emisor** (`emisor.py`): toma un mensaje o un archivo de cualquier tipo, lo cifra y se lo manda a otra PC.
 - **Receptor** (`receptor.py`): espera en la red, recibe el paquete, revisa que nadie lo haya alterado y, solo si todo está bien, lo descifra y lo guarda.

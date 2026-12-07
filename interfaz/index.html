@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CryptoLink</title>
+<title>NetLock</title>
 <link rel="stylesheet" href="estilos.css">
 <script>
   // Aplica el tema guardado antes de pintar, para que no parpadee. Si no hay, arranca en claro
   var t = 'light';
-  try { t = localStorage.getItem('cryptolink-modo') || 'light'; } catch (e) {}
+  try { t = localStorage.getItem('netlock-modo') || 'light'; } catch (e) {}
   document.documentElement.dataset.theme = t;
 </script>
 </head>
@@ -70,7 +70,7 @@
   <aside class="lateral">
     <div class="marca">
       <div class="logo"><svg><use href="#i-escudo-check"/></svg></div>
-      <div class="marca-nombre">CryptoLink</div>
+      <div class="marca-nombre">NetLock</div>
     </div>
 
     <nav class="menu" id="menu">
@@ -460,7 +460,7 @@
   <div class="selector-caja" role="dialog" aria-labelledby="selector-titulo">
     <div class="marca">
       <div class="logo"><svg><use href="#i-escudo-check"/></svg></div>
-      <div class="marca-nombre">CryptoLink</div>
+      <div class="marca-nombre">NetLock</div>
     </div>
     <h2 class="selector-titulo" id="selector-titulo">¿Qué vas a hacer hoy?</h2>
     <p class="selector-sub">Mensajes y archivos cifrados entre dos equipos</p>

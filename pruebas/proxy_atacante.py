@@ -1,4 +1,4 @@
-# CryptoLink - PROXY ATACANTE (solo para pruebas del equipo)
+# NetLock - PROXY ATACANTE (solo para pruebas del equipo)
 #
 # Simula lo que va a hacer el profe: se pone en medio del emisor y el receptor,
 # altera el paquete y se lo pasa al receptor. Sirve para comprobar que el receptor
@@ -288,7 +288,7 @@ def preguntar(config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Proxy atacante para probar CryptoLink")
+    parser = argparse.ArgumentParser(description="Proxy atacante para probar NetLock")
     parser.add_argument("--receptor", help="IP del receptor real")
     parser.add_argument("--ataque", help="Numero de ataque (0 a 9)")
     parser.add_argument("--aplicar", choices=["primero", "todos"], help="A que paquetes se aplica")
@@ -297,7 +297,7 @@ def main():
     parser.add_argument("--puerto-receptor", type=int, default=PUERTO, help="Puerto del receptor")
     config = parser.parse_args()
 
-    print("=========== CryptoLink - PROXY ATACANTE (pruebas) ===========")
+    print("=========== NetLock - PROXY ATACANTE (pruebas) ===========")
     preguntar(config)
 
     estado = {"paquetes": 0, "llave_falsa": llave_del_atacante() if config.ataque == "6" else None}

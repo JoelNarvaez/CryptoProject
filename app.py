@@ -1,4 +1,4 @@
-# CryptoLink - INTERFAZ GRAFICA
+# NetLock - INTERFAZ GRAFICA
 # Ventana de escritorio (pywebview) que hace de emisor y de receptor al mismo tiempo.
 #
 # El cifrado y la red son exactamente los de la version de consola (cripto.py, red.py y macs.py).
@@ -11,6 +11,7 @@ import glob
 import ipaddress
 import json
 import os
+import shutil
 import socket
 import threading
 import time
@@ -32,6 +33,8 @@ TAMANO_MAXIMO = seguridad.TAMANO_MAXIMO
 CONEXIONES_SIMULTANEAS = 4  # si ya hay 4 conexiones atendiendose, las demas se rechazan
 INTENTOS_MAXIMOS = 3
 MAXIMO_HISTORIAL = 300  # registros que se guardan en historial.json
+# Datos de la ventana (tema y rol elegidos, cache). Van fuera del proyecto, en AppData
+CARPETA_DATOS_VENTANA = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "NetLock")
 
 ATAQUES = {
     "1": "Se alteró el password cifrado",
@@ -607,16 +610,23 @@ class Api:
         return {"estado": "Sistema listo, mensaje integro", "reenviar": False}, registro
 
 
+def borrar_cache_de_ventana():
+    # La ventana guarda una copia de los archivos de interfaz/ y a veces muestra la version vieja
+    # despues de actualizar el proyecto. Se borra esa copia al abrir; el tema y el rol no se pierden.
+    shutil.rmtree(os.path.join(CARPETA_DATOS_VENTANA, "EBWebView", "Default", "Cache"), ignore_errors=True)
+
+
 def main():
     os.makedirs(CARPETA_TEMPORAL, exist_ok=True)
     os.makedirs(CARPETA_RECIBIDOS, exist_ok=True)
+    borrar_cache_de_ventana()
     api = Api()
     api._ventana = webview.create_window(
-        "CryptoLink", os.path.join(CARPETA_INTERFAZ, "index.html"), js_api=api,
+        "NetLock", os.path.join(CARPETA_INTERFAZ, "index.html"), js_api=api,
         width=1380, height=880, min_size=(1100, 720), background_color="#F6F7F3",
     )
     # private_mode=False para que la ventana recuerde el tema y el rol elegidos
-    webview.start(private_mode=False)
+    webview.start(private_mode=False, storage_path=CARPETA_DATOS_VENTANA)
     api.detener_receptor()
 
 

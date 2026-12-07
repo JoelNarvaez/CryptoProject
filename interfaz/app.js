@@ -1,4 +1,4 @@
-// CryptoLink - logica de la interfaz
+// NetLock - logica de la interfaz
 // Python hace todo el cifrado y la red (app.py). Esta pagina solo:
 //   1) llama a window.pywebview.api.<metodo>() cuando el usuario hace algo
 //   2) pide los eventos nuevos cada 250 ms y los dibuja (pasos, mensajes, alertas)
@@ -28,7 +28,7 @@ const PAGINAS = {
   recibir: ['Recibir', 'Espera y revisa los mensajes o archivos que te manden'],
   macs: ['Equipos autorizados', 'Gestiona los equipos que pueden comunicarse contigo'],
   registro: ['Registro', 'Historial de lo que ha pasado en esta sesión'],
-  config: ['Configuración', 'Ajustes generales de CryptoLink'],
+  config: ['Configuración', 'Ajustes generales de NetLock'],
 };
 
 const ROLES = { emisor: 'Enviar', receptor: 'Recibir', ambos: 'Enviar y recibir' };
@@ -158,7 +158,7 @@ function irA(pagina) {
 
 function ponerTema(tema) {
   document.documentElement.dataset.theme = tema;
-  guardarPreferencia('cryptolink-modo', tema);
+  guardarPreferencia('netlock-modo', tema);
   $$('#selector-tema button').forEach((b) => b.classList.toggle('activo', b.dataset.tema === tema));
 }
 
@@ -483,8 +483,8 @@ const VELOCIDADES = { lento: 1.7, normal: 1, rapido: 0.45 };
 
 // Para presentar: velocidad y modo paso a paso (se recuerdan entre sesiones)
 const presentacion = {
-  velocidad: VELOCIDADES[leerPreferencia('cryptolink-velocidad')] ? leerPreferencia('cryptolink-velocidad') : 'normal',
-  pasoAPaso: leerPreferencia('cryptolink-paso-a-paso') === '1',
+  velocidad: VELOCIDADES[leerPreferencia('netlock-velocidad')] ? leerPreferencia('netlock-velocidad') : 'normal',
+  pasoAPaso: leerPreferencia('netlock-paso-a-paso') === '1',
 };
 
 class Reproductor {
@@ -1350,7 +1350,7 @@ async function guardarReporte(rep, tipo, grupo) {
     ];
   }
   const resultado = fin ? (fin.ok ? 'Íntegro' : 'Falló o fue alterado') : 'Sin terminar';
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte CryptoLink</title>
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte NetLock</title>
 <style>
 body{font-family:"Segoe UI",system-ui,sans-serif;color:#17211C;max-width:860px;margin:32px auto;padding:0 20px;font-size:14px}
 h1{font-size:22px;margin:0 0 4px}h1+p{color:#66736B;margin:0 0 20px}
@@ -1362,7 +1362,7 @@ td:first-child{width:24px;font-weight:700}tr.intento td{background:#F3F6F1;color
 td p{margin:2px 0 6px;color:#2E3B34}small{display:block;color:#66736B;font-size:11px;margin-top:4px}
 code{font-family:Consolas,monospace;font-size:11px;word-break:break-all}
 </style></head><body>
-<h1>Reporte de ${tipo === 'envio' ? 'envío' : 'recepción'} · CryptoLink</h1><p>Generado el ${escapar(fecha)}</p>
+<h1>Reporte de ${tipo === 'envio' ? 'envío' : 'recepción'} · NetLock</h1><p>Generado el ${escapar(fecha)}</p>
 <div class="resultado ${fin?.ok ? 'ok' : 'mal'}">${resultado}</div>
 <div class="datos">${datos.map(([k, v]) => `<b>${escapar(k)}</b><span>${escapar(v)}</span>`).join('')}</div>
 <table>${escenas.map((e, i) => {
@@ -1380,7 +1380,7 @@ code{font-family:Consolas,monospace;font-size:11px;word-break:break-all}
 // ------------------------- ROL DE ESTE EQUIPO -------------------------
 
 function mostrarSelectorRol() {
-  const ultimo = leerPreferencia('cryptolink-rol');
+  const ultimo = leerPreferencia('netlock-rol');
   $$('.rol').forEach((b) => b.classList.toggle('ultimo', b.dataset.rol === ultimo));
   $('#selector-rol').hidden = false;
   $(`.rol[data-rol="${ultimo || 'ambos'}"]`)?.focus();
@@ -1388,7 +1388,7 @@ function mostrarSelectorRol() {
 
 async function elegirRol(rol) {
   document.body.dataset.rol = rol;
-  guardarPreferencia('cryptolink-rol', rol);
+  guardarPreferencia('netlock-rol', rol);
   $('#texto-rol').textContent = `Rol: ${ROLES[rol]}`;
   $('#selector-rol').hidden = true;
 
@@ -1587,12 +1587,12 @@ function conectarControles() {
     const velocidad = ev.target.closest('[data-vel]');
     if (velocidad) {
       presentacion.velocidad = velocidad.dataset.vel;
-      guardarPreferencia('cryptolink-velocidad', presentacion.velocidad);
+      guardarPreferencia('netlock-velocidad', presentacion.velocidad);
       dibujarPresentacion();
     }
     if (ev.target.closest('[data-control="paso-a-paso"]')) {
       presentacion.pasoAPaso = !presentacion.pasoAPaso;
-      guardarPreferencia('cryptolink-paso-a-paso', presentacion.pasoAPaso ? '1' : '0');
+      guardarPreferencia('netlock-paso-a-paso', presentacion.pasoAPaso ? '1' : '0');
       dibujarPresentacion();
     }
   });

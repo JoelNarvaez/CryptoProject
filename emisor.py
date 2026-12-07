@@ -1,4 +1,4 @@
-# CryptoLink - EMISOR
+# NetLock - EMISOR
 # Cifra un mensaje o archivo y se lo envia al receptor.
 
 import getpass
@@ -239,7 +239,7 @@ def enviar_mensaje():
 def main():
     os.makedirs(CARPETA_TEMPORAL, exist_ok=True)
     while True:
-        print("\n=========== CryptoLink - EMISOR ===========")
+        print("\n=========== NetLock - EMISOR ===========")
         print("  1) Enviar mensaje o archivo")
         print("  2) MAC autorizadas")
         print("  0) Salir")
