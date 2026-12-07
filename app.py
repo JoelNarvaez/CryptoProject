@@ -1,4 +1,4 @@
-# CryptoLink - INTERFAZ GRAFICA
+# NetLock - INTERFAZ GRAFICA
 # Ventana de escritorio (pywebview) que hace de emisor y de receptor al mismo tiempo.
 #
 # El cifrado y la red son exactamente los de la version de consola (cripto.py, red.py y macs.py).
@@ -7,7 +7,7 @@
 #
 # Ejecutar con:  python app.py
 
-import hashlib
+import glob
 import ipaddress
 import json
 import os
@@ -22,17 +22,19 @@ import webview
 import cripto
 import macs
 import red
+import seguridad
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 CARPETA_INTERFAZ = os.path.join(CARPETA, "interfaz")
 CARPETA_TEMPORAL = os.path.join(CARPETA, "temporal")
 CARPETA_RECIBIDOS = os.path.join(CARPETA, "recibidos")
-RUTA_CIFRADO = os.path.join(CARPETA_RECIBIDOS, "mensaje.cifrado")
-RUTA_DESCIFRADO = os.path.join(CARPETA_RECIBIDOS, "mensaje.descifrado.tmp")
 ARCHIVO_HISTORIAL = os.path.join(CARPETA, "historial.json")
-TAMANO_MAXIMO = 1024 * 1024 * 1024  # 1 GB
+TAMANO_MAXIMO = seguridad.TAMANO_MAXIMO
+CONEXIONES_SIMULTANEAS = 4  # si ya hay 4 conexiones atendiendose, las demas se rechazan
 INTENTOS_MAXIMOS = 3
 MAXIMO_HISTORIAL = 300  # registros que se guardan en historial.json
+# Datos de la ventana (tema y rol elegidos, cache). Van fuera del proyecto, en AppData
+CARPETA_DATOS_VENTANA = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "NetLock")
 
 ATAQUES = {
     "1": "Se alteró el password cifrado",
@@ -41,15 +43,13 @@ ATAQUES = {
 }
 
 
-def borrar(ruta):
-    if os.path.exists(ruta):
-        os.remove(ruta)
+def borrar(*rutas):
+    for ruta in rutas:
+        if ruta and os.path.exists(ruta):
+            os.remove(ruta)
 
 
-def huella(llave_publica_texto):
-    # Resumen corto de la llave publica (para mostrarla sin pegar todo el PEM)
-    resumen = hashlib.sha256(llave_publica_texto.encode()).hexdigest()[:24].upper()
-    return ":".join(resumen[i:i + 2] for i in range(0, len(resumen), 2))
+huella = cripto.huella
 
 
 class Api:
@@ -64,7 +64,9 @@ class Api:
         self._receptor_activo = False
         self._hilo_receptor = None
         self._llave_privada, self._llave_publica = cripto.cargar_llaves(
-            os.path.join(CARPETA, "llave_privada.pem"))
+            os.path.join(CARPETA, "llave_privada.protegida"))
+        self._ids_recibidos = seguridad.RegistroIds(os.path.join(CARPETA, "ids_recibidos.json"))
+        self._lugares = threading.BoundedSemaphore(CONEXIONES_SIMULTANEAS)
         self._historial = self._leer_historial()
 
     # ------------------------- EVENTOS PARA LA PAGINA -------------------------
@@ -131,7 +133,9 @@ class Api:
     # ------------------------- MAC AUTORIZADAS -------------------------
 
     def listar_macs(self):
-        return macs.cargar()
+        # La huella completa se recorta para mostrarla (la pagina no necesita el hash entero)
+        return [dict(m, huella=macs.huella_corta(m["huella"]) if m.get("huella") else "")
+                for m in macs.cargar()]
 
     def registrar_mac(self, nombre, mac):
         mac = macs.normalizar(mac)
@@ -143,14 +147,14 @@ class Api:
         lista.append({"nombre": str(nombre).strip() or "Sin nombre", "mac": mac})
         macs.guardar(lista)
         self._emitir("macs", "registro", f"MAC {mac} registrada", "ok")
-        return {"ok": True, "macs": lista}
+        return {"ok": True, "macs": self.listar_macs()}
 
     def borrar_mac(self, mac):
         mac = macs.normalizar(mac)
         lista = [m for m in macs.cargar() if macs.normalizar(m["mac"]) != mac]
         macs.guardar(lista)
-        self._emitir("macs", "borrado", f"MAC {mac} eliminada de la lista", "info")
-        return {"ok": True, "macs": lista}
+        self._emitir("macs", "borrado", f"MAC {mac} eliminada de la lista (y la llave que se conocía de ella)", "info")
+        return {"ok": True, "macs": self.listar_macs()}
 
     # ------------------------- EMISOR -------------------------
 
@@ -172,6 +176,28 @@ class Api:
             return None
         ruta = rutas[0]
         return {"ruta": ruta, "nombre": os.path.basename(ruta), "tamano": os.path.getsize(ruta)}
+
+    def guardar_reporte(self, nombre, contenido_html):
+        # La pagina arma el reporte (pasos, hashes, resultado) y aqui solo se guarda donde diga el usuario
+        ruta = self._ventana.create_file_dialog(webview.FileDialog.SAVE, save_filename=nombre)
+        if isinstance(ruta, (list, tuple)):
+            ruta = ruta[0] if ruta else None
+        if not ruta:
+            return {"ok": False, "mensaje": "No se guardó"}
+        with open(ruta, "w", encoding="utf-8") as archivo:
+            archivo.write(contenido_html)
+        return {"ok": True, "ruta": ruta}
+
+    def _avisador(self, canal, total=None):
+        # Devuelve una funcion que avisa el avance en bytes, como maximo 4 veces por segundo
+        ultimo = [0.0]
+
+        def avisar(hechos, total_real=total):
+            ahora = time.time()
+            if ahora - ultimo[0] >= 0.25 or (total_real and hechos >= total_real):
+                ultimo[0] = ahora
+                self._emitir(canal, "progreso", f"{hechos:,} bytes", bytes=hechos, total=total_real)
+        return avisar
 
     def enviar(self, datos):
         # Valida lo que mando la pagina y arranca el envio en otro hilo
@@ -232,7 +258,7 @@ class Api:
                 self._emitir("envio", "intento", f"Intento {intento} de {INTENTOS_MAXIMOS} hacia {ip}",
                              intento=intento, maximo=INTENTOS_MAXIMOS)
                 # El ataque se simula solo en el primer intento, para ver que se detecta y se recupera
-                respuesta = self._un_intento(ip, ruta_contenido, nombre_archivo, es_texto, password,
+                respuesta = self._un_intento(ip, mac, ruta_contenido, nombre_archivo, es_texto, password,
                                              ataque if intento == 1 else "0")
                 if respuesta is None:
                     continue  # no hubo conexion, se reintenta
@@ -257,7 +283,7 @@ class Api:
         self._emitir("envio", "fin", estado_final, "ok" if entregado else "error",
                      ok=entregado, intentos=intento, alteraciones=alteraciones)
 
-    def _un_intento(self, ip, ruta_contenido, nombre_archivo, es_texto, password, ataque):
+    def _un_intento(self, ip, mac, ruta_contenido, nombre_archivo, es_texto, password, ataque):
         # Hace los pasos 1 a 6 y el envio. Devuelve la respuesta del receptor, o None si no hubo conexion.
 
         # PASO 1: se pide la llave publica en cada intento (se reinicia la comunicacion)
@@ -271,7 +297,23 @@ class Api:
             self._paso_envio(1, "error", f"El receptor no mandó la llave: {respuesta.get('estado')}")
             return respuesta  # por ejemplo, nuestra MAC no esta registrada en el receptor
         llave_publica = respuesta["llave_publica"]
-        self._paso_envio(1, "ok", "Llave pública RSA-2048 recibida", huella(llave_publica))
+        if not isinstance(llave_publica, str):
+            self._paso_envio(1, "error", "El receptor mandó una llave inválida")
+            return None
+
+        # Se compara con la llave que se conocía de esa MAC (si cambió, alguien se puede estar haciendo pasar)
+        revision = macs.revisar_llave(mac, llave_publica)
+        if revision not in ("nueva", "igual"):
+            mensaje = ("ALERTA: la llave del receptor NO es la que se conocía para su MAC (posible ataque de "
+                       "intermediario). No se envió nada. Si el receptor cambió su llave a propósito, "
+                       "quita su MAC y regístrala otra vez")
+            self._paso_envio(1, "error", mensaje, huella(llave_publica))
+            return {"estado": mensaje, "reenviar": False}
+        if revision == "nueva":
+            self._paso_envio(1, "ok", "Llave recibida por PRIMERA vez: compara la huella con la del receptor",
+                             huella(llave_publica))
+        else:
+            self._paso_envio(1, "ok", "Llave pública RSA-2048 recibida (es la que se conocía)", huella(llave_publica))
 
         # PASO 2: el contenido ya se capturo en la pagina
         tamano = os.path.getsize(ruta_contenido)
@@ -280,7 +322,8 @@ class Api:
 
         # PASO 3: SHA-384 del mensaje original
         self._paso_envio(3, "activo", "Calculando SHA-384 del original…")
-        hash_sha384 = cripto.sha384_archivo(ruta_contenido)
+        # (incluye el nombre y el tipo, para que no se puedan cambiar en el camino)
+        hash_sha384 = cripto.sha384_mensaje(ruta_contenido, nombre_archivo, es_texto)
         self._paso_envio(3, "ok", "SHA-384 del mensaje original", hash_sha384)
 
         # PASO 4: Camellia para el mensaje y RSA para el password
@@ -288,6 +331,8 @@ class Api:
         llave = cripto.derivar_llave(password)  # el password del usuario se transforma, nunca se usa tal cual
         ruta_cifrado = os.path.join(CARPETA_TEMPORAL, "envio_interfaz.cifrado")
         cripto.cifrar_archivo_camellia(ruta_contenido, ruta_cifrado, llave)
+        # El nombre y el tipo tambien van cifrados, para que nadie en la red vea como se llama el archivo
+        meta_cifrada = seguridad.cifrar_meta(nombre_archivo, es_texto, llave)
         password_cifrado = cripto.cifrar_rsa(llave, llave_publica)
         self._paso_envio(4, "ok", f"Mensaje cifrado con Camellia-256 ({os.path.getsize(ruta_cifrado):,} bytes) "
                                   f"y llave cifrada con RSA ({len(password_cifrado)} bytes)")
@@ -303,18 +348,22 @@ class Api:
 
         encabezado = {
             "tipo": "paquete",
-            "nombre_archivo": nombre_archivo,
-            "es_texto": es_texto,
+            "meta_cifrada": meta_cifrada.hex(),
             "password_cifrado": password_cifrado.hex(),
             "hash_sha384": hash_sha384,
             "hash_sha512": hash_sha512,
             "hash_blake2": hash_blake2,
         }
+
+        # Firma digital: el receptor comprueba que lo mando este equipo y que nadie cambio nada
+        seguridad.firmar_encabezado(encabezado, self._llave_privada, self._llave_publica)
+        self._paso_envio("firma", "ok", "Encabezado firmado con la llave privada de este equipo",
+                         huella(self._llave_publica))
         self._simular_ataque(encabezado, ruta_cifrado, ataque)
 
         self._paso_envio(7, "activo", f"Enviando {os.path.getsize(ruta_cifrado):,} bytes cifrados a {ip}…")
         try:
-            respuesta = red.enviar(ip, encabezado, ruta_cifrado)
+            respuesta = red.enviar(ip, encabezado, ruta_cifrado, self._avisador("envio"))
         except Exception as error:
             self._paso_envio(7, "error", f"No se pudo enviar: {error}")
             return None
@@ -355,6 +404,8 @@ class Api:
         servidor.listen()
         servidor.settimeout(1)  # revisa cada segundo si se pidio detenerlo
         os.makedirs(CARPETA_RECIBIDOS, exist_ok=True)
+        # Archivos de paquetes que quedaron a medias (por ejemplo, si se cerro el programa a la mitad)
+        borrar(*glob.glob(os.path.join(CARPETA_RECIBIDOS, "paquete_*")))
 
         self._receptor_activo = True
         self._hilo_receptor = threading.Thread(target=self._esperar_conexiones, args=(servidor,), daemon=True)
@@ -378,24 +429,30 @@ class Api:
                     conexion, direccion = servidor.accept()
                 except socket.timeout:
                     continue  # nadie se conecto en este segundo
-                # Si llega algo raro (basura, conexion cortada, etc.) se ignora y el receptor sigue
-                try:
-                    self._atender(conexion, direccion)
-                except Exception as error:
-                    self._emitir("recepcion", "invalida", f"Se ignoró una conexión inválida de {direccion[0]}: {error}", "alerta")
-                    self._borrar_recibidos()
-                conexion.close()
+                # Cada conexion se atiende en su propio hilo: una conexion lenta no traba a las demas
+                if not self._lugares.acquire(blocking=False):
+                    self._emitir("recepcion", "invalida",
+                                 f"Se rechazó una conexión de {direccion[0]}: hay demasiadas al mismo tiempo", "alerta")
+                    conexion.close()
+                    continue
+                conexion.settimeout(red.TIEMPO_ESPERA)
+                threading.Thread(target=self._atender_y_cerrar, args=(conexion, direccion), daemon=True).start()
         finally:
             servidor.close()
             self._receptor_activo = False
             self._emitir("recepcion", "estado", "Receptor detenido", "info", activo=False)
 
-    def _borrar_recibidos(self):
-        borrar(RUTA_CIFRADO)
-        borrar(RUTA_DESCIFRADO)
+    def _atender_y_cerrar(self, conexion, direccion):
+        # Si llega algo raro (basura, conexion cortada, etc.) se ignora y el receptor sigue
+        try:
+            self._atender(conexion, direccion)
+        except Exception as error:
+            self._emitir("recepcion", "invalida", f"Se ignoró una conexión inválida de {direccion[0]}: {error}", "alerta")
+        finally:
+            conexion.close()
+            self._lugares.release()
 
     def _atender(self, conexion, direccion):
-        conexion.settimeout(red.TIEMPO_ESPERA)
         ip = direccion[0]
 
         # Validar la MAC de quien se conecta
@@ -403,17 +460,18 @@ class Api:
         if not macs.esta_autorizada(mac):
             self._emitir("recepcion", "rechazo", f"Conexión RECHAZADA de {ip} (MAC {mac}): no está registrada",
                          "error", ip=ip, mac=mac)
-            # Se lee y se tira lo que mando; si no, Windows corta la conexion y el emisor no ve la respuesta
-            while conexion.recv(65536):
-                pass
+            # Se lee y se tira lo que mando (con limite); si no, Windows corta la conexion y el emisor no ve la respuesta
+            seguridad.descartar(conexion)
             red.responder(conexion, {"estado": "MAC no autorizada en el receptor", "reenviar": False})
             self._registrar(rol="recibido", tipo="", nombre="", bytes=0, ip=ip, mac=mac, resultado="rechazado",
                             paso_fallo=None, intentos=1, detalle="MAC no autorizada", duracion=0)
             return
 
-        # Primera linea: el encabezado JSON
+        # Primera linea: el encabezado JSON (tiene poco tiempo para llegar)
+        conexion.settimeout(red.TIEMPO_ENCABEZADO)
         lector = conexion.makefile("rb")
         linea = lector.readline(red.TAMANO_MAXIMO_ENCABEZADO)
+        conexion.settimeout(red.TIEMPO_ESPERA)
         try:
             encabezado = json.loads(linea)
         except Exception:
@@ -424,116 +482,151 @@ class Api:
             red.responder(conexion, {"llave_publica": self._llave_publica})
             return
 
-        # Lo demas que llega es el archivo cifrado: se guarda en disco por bloques
+        # Lo demas que llega es el archivo cifrado: se guarda en disco por bloques.
+        # Cada conexion usa sus propios archivos, asi dos paquetes a la vez no se mezclan.
         inicio = time.time()
         self._emitir("recepcion", "paquete", f"Paquete recibido de {ip} (MAC {mac})", ip=ip, mac=mac)
-        with open(RUTA_CIFRADO, "wb") as archivo:
-            shutil.copyfileobj(lector, archivo, cripto.BLOQUE)
-        tamano = os.path.getsize(RUTA_CIFRADO)
-        self._emitir("recepcion", "guardado", f"Archivo cifrado guardado: {tamano:,} bytes", bytes=tamano)
+        rutas = seguridad.rutas_de_paquete(CARPETA_RECIBIDOS)
+        try:
+            try:
+                tamano = seguridad.copiar_con_limite(lector, rutas[0], al_avanzar=self._avisador("recepcion"))
+            except seguridad.PaqueteDemasiadoGrande:
+                respuesta, registro = self._fallo(None, "ERROR: el paquete es más grande que 1 GB",
+                                                  {"tipo": "", "nombre": ""}, rutas, reenviar=False)
+                red.responder(conexion, respuesta)
+                self._registrar(rol="recibido", bytes=0, ip=ip, mac=mac, intentos=1,
+                                detalle=respuesta["estado"], duracion=round(time.time() - inicio, 2), **registro)
+                return
+            self._emitir("recepcion", "guardado", f"Archivo cifrado guardado: {tamano:,} bytes", bytes=tamano)
 
-        respuesta, registro = self._procesar_paquete(encabezado)
-        red.responder(conexion, respuesta)
-        self._registrar(rol="recibido", bytes=tamano, ip=ip, mac=mac, intentos=1,
-                        detalle=respuesta["estado"], duracion=round(time.time() - inicio, 2), **registro)
+            respuesta, registro = self._procesar_paquete(encabezado if isinstance(encabezado, dict) else {}, mac, rutas)
+            red.responder(conexion, respuesta)
+            self._registrar(rol="recibido", bytes=tamano, ip=ip, mac=mac, intentos=1,
+                            detalle=respuesta["estado"], duracion=round(time.time() - inicio, 2), **registro)
+        finally:
+            borrar(*rutas)  # por si algo fallo a la mitad
 
-    def _paso_recepcion(self, paso, estado, texto, valor=None):
+    def _paso_recepcion(self, paso, estado, texto, valor=None, **datos):
+        # datos: por ejemplo esperado/calculado, para que la ventana compare las dos huellas
         nivel = {"ok": "ok", "error": "error"}.get(estado, "info")
-        self._emitir("recepcion", "paso", texto, nivel, paso=paso, estado=estado, valor=valor)
+        self._emitir("recepcion", "paso", texto, nivel, paso=paso, estado=estado, valor=valor, **datos)
 
-    def _fallo(self, paso, mensaje, registro):
-        # Muestra el error, borra todo y le pide al emisor que repita la comunicacion
-        self._paso_recepcion(paso, "error", mensaje)
-        self._borrar_recibidos()
-        self._emitir("recepcion", "fin", mensaje + ". Se borró todo y se pidió reenviar.", "error", ok=False, paso=paso)
+    def _fallo(self, paso, mensaje, registro, rutas, reenviar=True, **datos):
+        # Muestra el error, borra todo y (si sirve de algo) le pide al emisor que repita la comunicacion
+        self._paso_recepcion(paso, "error", mensaje, **datos)
+        borrar(*rutas)
+        final = ". Se borró todo y se pidió reenviar." if reenviar else ". Se borró todo."
+        self._emitir("recepcion", "fin", mensaje + final, "error", ok=False, paso=paso)
         registro.update(resultado="alterado" if paso else "fallo", paso_fallo=paso)
-        return {"estado": mensaje + ". Se borro todo.", "reenviar": True}, registro
+        return {"estado": mensaje + ". Se borro todo.", "reenviar": reenviar}, registro
 
-    def _procesar_paquete(self, encabezado):
+    def _procesar_paquete(self, encabezado, mac, rutas):
         # Devuelve (respuesta para el emisor, datos para el historial)
+        ruta_cifrado, ruta_descifrado = rutas
         registro = {"tipo": "", "nombre": "", "resultado": "ok", "paso_fallo": None}
 
         # Se leen los datos del encabezado. Si falta algo o viene mal, se descarta todo.
         try:
-            nombre_archivo = os.path.basename(str(encabezado["nombre_archivo"]))
-            es_texto = encabezado["es_texto"] is True
+            meta_cifrada = bytes.fromhex(encabezado["meta_cifrada"])
             password_cifrado = bytes.fromhex(encabezado["password_cifrado"])
             hash_sha384 = encabezado["hash_sha384"]
             hash_sha512 = encabezado["hash_sha512"]
             hash_blake2 = encabezado["hash_blake2"]
         except Exception:
-            return self._fallo(None, "ERROR: el paquete llegó dañado o incompleto", registro)
-        registro.update(tipo="texto" if es_texto else "archivo", nombre=nombre_archivo)
+            return self._fallo(None, "ERROR: el paquete llegó dañado o incompleto", registro, rutas)
 
         # PASO 9: validar BLAKE2 del password cifrado
         self._paso_recepcion(9, "activo", "Validando BLAKE2 del password cifrado…")
-        if cripto.blake2(password_cifrado) != hash_blake2:
-            return self._fallo(9, "ALERTA: COMUNICACIÓN ALTERADA (BLAKE2 no coincide)", registro)
-        self._paso_recepcion(9, "ok", "BLAKE2 correcto", hash_blake2)
+        calculado = cripto.blake2(password_cifrado)
+        if calculado != hash_blake2:
+            return self._fallo(9, "ALERTA: COMUNICACIÓN ALTERADA (BLAKE2 no coincide)", registro, rutas,
+                               esperado=hash_blake2, calculado=calculado)
+        self._paso_recepcion(9, "ok", "BLAKE2 correcto", hash_blake2, esperado=hash_blake2, calculado=calculado)
 
         # PASO 11: validar SHA-512 del mensaje cifrado
         self._paso_recepcion(11, "activo", "Validando SHA-512 del mensaje cifrado…")
-        if cripto.sha512_archivo(RUTA_CIFRADO) != hash_sha512:
-            return self._fallo(11, "ERROR: el SHA-512 del mensaje cifrado no coincide", registro)
-        self._paso_recepcion(11, "ok", "SHA-512 correcto", hash_sha512)
+        calculado = cripto.sha512_archivo(ruta_cifrado)
+        if calculado != hash_sha512:
+            return self._fallo(11, "ERROR: el SHA-512 del mensaje cifrado no coincide", registro, rutas,
+                               esperado=hash_sha512, calculado=calculado)
+        self._paso_recepcion(11, "ok", "SHA-512 correcto", hash_sha512, esperado=hash_sha512, calculado=calculado)
+
+        # FIRMA: quien lo mando, que nadie lo cambio y que no sea un paquete repetido.
+        # Va antes de descifrar: asi un atacante no puede usar los errores del descifrado para adivinar nada
+        self._paso_recepcion("firma", "activo", "Validando la firma y la llave del emisor…")
+        error, reenviar = seguridad.revisar_autenticidad(encabezado, mac, self._ids_recibidos, macs.revisar_llave)
+        if error:
+            return self._fallo("firma", error, registro, rutas, reenviar)
+        self._paso_recepcion("firma", "ok", "Firma correcta: el paquete es de un emisor conocido y no es repetido",
+                             huella(encabezado["llave_publica_emisor"]))
 
         # PASO 12: descifrar el password con la llave PRIVADA RSA
         self._paso_recepcion(12, "activo", "Descifrando el password con la llave privada RSA…")
         try:
             llave = cripto.descifrar_rsa(password_cifrado, self._llave_privada)
         except Exception:
-            return self._fallo(12, "ERROR: el password no se pudo descifrar con esta llave privada", registro)
+            return self._fallo(12, "ERROR: el password no se pudo descifrar con esta llave privada", registro, rutas)
         self._paso_recepcion(12, "ok", "Llave de Camellia recuperada con RSA")
 
-        # PASO 10: descifrar el mensaje con Camellia y borrar el cifrado
+        # PASO 10: descifrar el mensaje (y su nombre y tipo) con Camellia y borrar el cifrado
         self._paso_recepcion(10, "activo", "Descifrando el mensaje con Camellia…")
         try:
-            cripto.descifrar_archivo_camellia(RUTA_CIFRADO, RUTA_DESCIFRADO, llave)
+            nombre_archivo, es_texto = seguridad.descifrar_meta(meta_cifrada, llave)
+            cripto.descifrar_archivo_camellia(ruta_cifrado, ruta_descifrado, llave)
         except Exception:
-            return self._fallo(10, "ERROR: el mensaje no se pudo descifrar", registro)
-        os.remove(RUTA_CIFRADO)
+            return self._fallo(10, "ERROR: el mensaje no se pudo descifrar", registro, rutas)
+        os.remove(ruta_cifrado)
+        registro.update(tipo="texto" if es_texto else "archivo", nombre=nombre_archivo)
         self._paso_recepcion(10, "ok", "Mensaje descifrado. Archivo cifrado eliminado")
 
         # PASO 13: validar SHA-384 del mensaje original
         self._paso_recepcion(13, "activo", "Validando SHA-384 del mensaje original…")
-        if cripto.sha384_archivo(RUTA_DESCIFRADO) != hash_sha384:
-            return self._fallo(13, "VULNERACIÓN DETECTADA: el SHA-384 no coincide", registro)
-        self._paso_recepcion(13, "ok", "SHA-384 correcto: el mensaje llegó íntegro", hash_sha384)
+        # Incluye el nombre y el tipo: si no son los que mando el emisor, no coincide
+        calculado = cripto.sha384_mensaje(ruta_descifrado, nombre_archivo, es_texto)
+        if calculado != hash_sha384:
+            return self._fallo(13, "VULNERACIÓN DETECTADA: el SHA-384 no coincide", registro, rutas,
+                               esperado=hash_sha384, calculado=calculado)
+        self._paso_recepcion(13, "ok", "SHA-384 correcto: el mensaje llegó íntegro", hash_sha384,
+                             esperado=hash_sha384, calculado=calculado)
 
         if es_texto:
-            with open(RUTA_DESCIFRADO, "rb") as archivo:
+            with open(ruta_descifrado, "rb") as archivo:
                 texto = archivo.read(10000).decode(errors="replace")
-            os.remove(RUTA_DESCIFRADO)
+            os.remove(ruta_descifrado)
             self._emitir("recepcion", "fin", "Mensaje recibido íntegro", "ok", ok=True, mensaje=texto)
         else:
-            if nombre_archivo in ("", ".", ".."):
-                nombre_archivo = "archivo_recibido"
-            ruta_final = os.path.join(CARPETA_RECIBIDOS, nombre_archivo)
+            # Nunca se pisa un archivo que ya existia: si el nombre esta ocupado se usa "nombre (1).ext"
             try:
-                os.replace(RUTA_DESCIFRADO, ruta_final)
+                ruta_final = seguridad.guardar_sin_sobrescribir(ruta_descifrado, CARPETA_RECIBIDOS, nombre_archivo)
             except OSError:
-                self._borrar_recibidos()
-                self._emitir("recepcion", "fin", "Llegó íntegro pero no se pudo guardar (¿está abierto en otro programa?)",
-                             "error", ok=False, paso=None)
+                borrar(*rutas)
+                self._emitir("recepcion", "fin", "Llegó íntegro pero no se pudo guardar", "error", ok=False, paso=None)
                 registro.update(resultado="fallo")
                 return {"estado": "El mensaje llego integro pero no se pudo guardar", "reenviar": False}, registro
-            self._emitir("recepcion", "fin", f"Archivo recibido íntegro: {nombre_archivo}", "ok", ok=True,
-                         archivo=nombre_archivo, ruta=ruta_final, bytes=os.path.getsize(ruta_final))
+            self._emitir("recepcion", "fin", f"Archivo recibido íntegro: {os.path.basename(ruta_final)}", "ok", ok=True,
+                         archivo=os.path.basename(ruta_final), ruta=ruta_final, bytes=os.path.getsize(ruta_final))
 
         # Mismo texto que receptor.py, asi el emisor de consola tambien lo entiende
         return {"estado": "Sistema listo, mensaje integro", "reenviar": False}, registro
 
 
+def borrar_cache_de_ventana():
+    # La ventana guarda una copia de los archivos de interfaz/ y a veces muestra la version vieja
+    # despues de actualizar el proyecto. Se borra esa copia al abrir; el tema y el rol no se pierden.
+    shutil.rmtree(os.path.join(CARPETA_DATOS_VENTANA, "EBWebView", "Default", "Cache"), ignore_errors=True)
+
+
 def main():
     os.makedirs(CARPETA_TEMPORAL, exist_ok=True)
     os.makedirs(CARPETA_RECIBIDOS, exist_ok=True)
+    borrar_cache_de_ventana()
     api = Api()
     api._ventana = webview.create_window(
-        "CryptoLink", os.path.join(CARPETA_INTERFAZ, "index.html"), js_api=api,
-        width=1380, height=880, min_size=(1100, 720), background_color="#111833",
+        "NetLock", os.path.join(CARPETA_INTERFAZ, "index.html"), js_api=api,
+        width=1380, height=880, min_size=(1100, 720), background_color="#F6F7F3",
     )
-    # private_mode=False para que la ventana recuerde el tema elegido (claro u oscuro)
-    webview.start(private_mode=False)
+    # private_mode=False para que la ventana recuerde el tema y el rol elegidos
+    webview.start(private_mode=False, storage_path=CARPETA_DATOS_VENTANA)
     api.detener_receptor()
 
 

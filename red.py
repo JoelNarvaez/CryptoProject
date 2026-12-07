@@ -6,6 +6,7 @@
 # y la otra parte contesta con un JSON.
 
 import json
+import os
 import re
 import socket
 import subprocess
@@ -14,6 +15,7 @@ import psutil
 
 PUERTO = 5050
 TIEMPO_ESPERA = 120  # segundos maximos esperando a la otra PC
+TIEMPO_ENCABEZADO = 15  # segundos maximos para que llegue el encabezado (evita conexiones que no mandan nada)
 TAMANO_MAXIMO_ENCABEZADO = 1024 * 1024
 
 
@@ -56,12 +58,21 @@ def obtener_mac(ip):
     return None  # no esta en la misma red local
 
 
-def enviar(ip, encabezado, ruta_archivo=None):
-    # Envia el encabezado (y el archivo si hay) y devuelve la respuesta del receptor
+def enviar(ip, encabezado, ruta_archivo=None, al_avanzar=None):
+    # Envia el encabezado (y el archivo si hay) y devuelve la respuesta del receptor.
+    # al_avanzar(enviados, total) es opcional: la ventana lo usa para dibujar la barra de avance
     conexion = socket.create_connection((ip, PUERTO), timeout=TIEMPO_ESPERA)
     try:
         conexion.sendall((json.dumps(encabezado) + "\n").encode())
-        if ruta_archivo:
+        if ruta_archivo and al_avanzar:
+            total = os.path.getsize(ruta_archivo)
+            enviados = 0
+            with open(ruta_archivo, "rb") as archivo:
+                while bloque := archivo.read(1024 * 1024):
+                    conexion.sendall(bloque)
+                    enviados += len(bloque)
+                    al_avanzar(enviados, total)
+        elif ruta_archivo:
             with open(ruta_archivo, "rb") as archivo:
                 conexion.sendfile(archivo)
         conexion.shutdown(socket.SHUT_WR)  # avisa "ya termine de enviar"
