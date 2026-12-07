@@ -8,11 +8,15 @@ import os
 import cripto
 import macs
 import red
+import seguridad
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 CARPETA_TEMPORAL = os.path.join(CARPETA, "temporal")
-TAMANO_MAXIMO = 1024 * 1024 * 1024  # 1 GB
+TAMANO_MAXIMO = seguridad.TAMANO_MAXIMO
 INTENTOS_MAXIMOS = 3
+
+# El emisor tambien tiene su par de llaves: con la privada FIRMA cada paquete
+llave_privada, llave_publica = cripto.cargar_llaves(os.path.join(CARPETA, "llave_privada.protegida"))
 
 
 def borrar(ruta):
@@ -22,7 +26,7 @@ def borrar(ruta):
 
 # ---------- PASO 1: IP y MAC del receptor ----------
 def conectar():
-    # Devuelve la IP del receptor ya validada, o None si el usuario quiere regresar
+    # Devuelve (IP, MAC) del receptor ya validadas, o None si el usuario quiere regresar
     while True:
         ip = input("\nIP del receptor (Enter para regresar): ").strip()
         if not ip:
@@ -43,7 +47,7 @@ def conectar():
             print("Esa MAC NO esta registrada. Registrala en el menu de MAC autorizadas.")
             continue
         print("MAC autorizada.")
-        return ip
+        return ip, mac
 
 
 # ---------- PASO 2: mensaje o archivo ----------
@@ -88,8 +92,8 @@ def pedir_password():
 
 
 # ---------- PASOS 3 a 6: hashes y cifrado ----------
-def armar_paquete(ruta_contenido, nombre_archivo, es_texto, password, llave_publica):
-    # Devuelve (encabezado con los hashes, ruta del archivo cifrado)
+def armar_paquete(ruta_contenido, nombre_archivo, es_texto, password, llave_publica_receptor):
+    # Devuelve (encabezado con los hashes y la firma, ruta del archivo cifrado)
 
     # PASO 3: SHA-384 del mensaje original
     # (incluye el nombre y el tipo, para que no se puedan cambiar en el camino)
@@ -100,7 +104,9 @@ def armar_paquete(ruta_contenido, nombre_archivo, es_texto, password, llave_publ
     llave = cripto.derivar_llave(password)  # el password del usuario se transforma, nunca se usa tal cual
     ruta_cifrado = os.path.join(CARPETA_TEMPORAL, "envio.cifrado")
     cripto.cifrar_archivo_camellia(ruta_contenido, ruta_cifrado, llave)
-    password_cifrado = cripto.cifrar_rsa(llave, llave_publica)
+    # El nombre y el tipo tambien van cifrados, para que nadie en la red vea como se llama el archivo
+    meta_cifrada = seguridad.cifrar_meta(nombre_archivo, es_texto, llave)
+    password_cifrado = cripto.cifrar_rsa(llave, llave_publica_receptor)
     print("[Paso 4] Mensaje cifrado con Camellia-256:", os.path.getsize(ruta_cifrado), "bytes")
     print("[Paso 4] Password cifrado con RSA (llave publica del receptor):", len(password_cifrado), "bytes")
 
@@ -114,13 +120,16 @@ def armar_paquete(ruta_contenido, nombre_archivo, es_texto, password, llave_publ
 
     encabezado = {
         "tipo": "paquete",
-        "nombre_archivo": nombre_archivo,
-        "es_texto": es_texto,
+        "meta_cifrada": meta_cifrada.hex(),
         "password_cifrado": password_cifrado.hex(),
         "hash_sha384": hash_sha384,
         "hash_sha512": hash_sha512,
         "hash_blake2": hash_blake2,
     }
+
+    # Firma digital: el receptor comprueba que lo mando este equipo y que nadie cambio nada
+    seguridad.firmar_encabezado(encabezado, llave_privada, llave_publica)
+    print("[Firma] Encabezado firmado con la llave privada de este equipo:", cripto.huella(llave_publica))
     return encabezado, ruta_cifrado
 
 
@@ -130,7 +139,7 @@ def elegir_ataque():
     print("  0) No")
     print("  1) Alterar el password cifrado          (lo detecta BLAKE2)")
     print("  2) Alterar el mensaje cifrado           (lo detecta SHA-512)")
-    print("  3) Alterar el mensaje y su SHA-512      (lo detecta SHA-384)")
+    print("  3) Alterar el mensaje y su SHA-512      (lo detecta la firma del emisor)")
     return input("Opcion: ").strip()
 
 
@@ -158,7 +167,7 @@ def simular_ataque(encabezado, ruta_cifrado, ataque):
 
 
 # ---------- Envio con reintentos ----------
-def enviar_con_reintentos(ip, ruta_contenido, nombre_archivo, es_texto, password, ataque):
+def enviar_con_reintentos(ip, mac, ruta_contenido, nombre_archivo, es_texto, password, ataque):
     # Si el receptor detecta algo raro, borra todo y pide que se repita la comunicacion
     for intento in range(1, INTENTOS_MAXIMOS + 1):
         print(f"\n========== Intento {intento} de {INTENTOS_MAXIMOS} ==========")
@@ -175,11 +184,24 @@ def enviar_con_reintentos(ip, ruta_contenido, nombre_archivo, es_texto, password
             if respuesta.get("reenviar"):
                 continue
             return  # por ejemplo, nuestra MAC no esta registrada en el receptor
-        llave_publica = respuesta["llave_publica"]
-        print(llave_publica)
+        llave_receptor = respuesta["llave_publica"]
+        if not isinstance(llave_receptor, str):
+            print("El receptor mando una llave invalida.")
+            continue
+        print("Huella de la llave del receptor:", cripto.huella(llave_receptor))
+
+        # Se compara con la llave que se conocia de esa MAC (si cambio, alguien se puede estar haciendo pasar)
+        revision = macs.revisar_llave(mac, llave_receptor)
+        if revision == "nueva":
+            print("Primera vez con este equipo: compara esa huella con la que muestra el receptor.")
+        elif revision != "igual":
+            print("ALERTA: la llave del receptor NO es la que se conocia para su MAC.")
+            print("Posible ataque de intermediario. No se envio nada.")
+            print("Si el receptor cambio su llave a proposito, borra su MAC y registrala otra vez.")
+            return
 
         encabezado, ruta_cifrado = armar_paquete(ruta_contenido, nombre_archivo, es_texto,
-                                                 password, llave_publica)
+                                                 password, llave_receptor)
         if intento == 1:
             simular_ataque(encabezado, ruta_cifrado, ataque)
 
@@ -201,13 +223,14 @@ def enviar_con_reintentos(ip, ruta_contenido, nombre_archivo, es_texto, password
 
 
 def enviar_mensaje():
-    ip = conectar()
-    if not ip:
+    destino = conectar()
+    if not destino:
         return
+    ip, mac = destino
     ruta_contenido, nombre_archivo, es_texto = capturar_contenido()
     password = pedir_password()
     ataque = elegir_ataque()
-    enviar_con_reintentos(ip, ruta_contenido, nombre_archivo, es_texto, password, ataque)
+    enviar_con_reintentos(ip, mac, ruta_contenido, nombre_archivo, es_texto, password, ataque)
     if es_texto:
         borrar(ruta_contenido)
 

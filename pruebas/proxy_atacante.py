@@ -22,7 +22,12 @@ import os
 import random
 import shutil
 import socket
+import sys
 import tempfile
+import time
+
+# Para el ataque 9 el proxy arma un paquete falso con las mismas funciones del proyecto
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 PUERTO = 5050
 TIEMPO_ESPERA = 120
@@ -34,12 +39,15 @@ ATAQUES = {
     "0": ("Sin ataque, solo reenviar", "Llega normal: SISTEMA LISTO"),
     "1": ("Alterar el password cifrado", "Lo detecta el paso 9 (BLAKE2)"),
     "2": ("Alterar un byte al azar del mensaje cifrado", "Lo detecta el paso 11 (SHA-512)"),
-    "3": ("Alterar el mensaje cifrado y recalcular su SHA-512", "Lo detecta el paso 13 (SHA-384)"),
-    "4": ("Alterar el SHA-384 que viaja en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
+    "3": ("Alterar el mensaje cifrado y recalcular su SHA-512", "Lo detecta la firma del emisor"),
+    "4": ("Alterar el SHA-384 que viaja en el encabezado", "Lo detecta la firma del emisor"),
     "5": ("Romper el encabezado (mandar basura)", "El receptor dice que el paquete llego danado"),
-    "6": ("Cambiar la llave publica por una del atacante", "Falla el paso 12 (RSA) y las huellas no coinciden"),
-    "7": ("Cambiar el nombre del archivo en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
-    "8": ("Cambiar si es texto o archivo en el encabezado", "Lo detecta el paso 13 (SHA-384)"),
+    "6": ("Cambiar la llave publica por una del atacante",
+          "El emisor lo detecta si ya conocia la llave; si es la primera vez, falla el paso 12"),
+    "7": ("Alterar el nombre/tipo cifrado (meta_cifrada)", "Lo detecta la firma del emisor"),
+    "8": ("Repetir: reenviar una copia del paquete despues", "El original llega bien; la copia se rechaza"),
+    "9": ("Paquete falso completo, firmado por el atacante",
+          "El original llega bien; el falso se rechaza (llave del emisor desconocida)"),
 }
 
 
@@ -106,15 +114,45 @@ def alterar_paquete(ataque, encabezado, ruta_datos):
         return b"#### ENCABEZADO ALTERADO POR EL ATACANTE ####\n"
 
     elif ataque == "7":
-        original = encabezado.get("nombre_archivo") or "(mensaje de texto)"
-        encabezado["nombre_archivo"] = "MODIFICADO_" + (encabezado.get("nombre_archivo") or "mensaje.txt")
-        print(f"  *** Se cambio el nombre: {original} -> {encabezado['nombre_archivo']}")
-
-    elif ataque == "8":
-        encabezado["es_texto"] = not encabezado.get("es_texto")
-        print(f"  *** Se cambio es_texto a {encabezado['es_texto']}")
+        # El nombre y el tipo ya no viajan visibles: solo se puede alterar su version cifrada
+        meta = bytearray.fromhex(encabezado["meta_cifrada"])
+        meta[0] ^= 1
+        encabezado["meta_cifrada"] = meta.hex()
+        print("  *** Se altero el nombre/tipo cifrado (meta_cifrada)")
 
     return (json.dumps(encabezado) + "\n").encode()
+
+
+def paquete_falso(llave_receptor):
+    # Lo que haria un atacante que conoce la llave publica del receptor (es publica):
+    # arma un paquete completo con SU contenido, SU llave y SUS hashes, y lo firma con SU llave privada.
+    import cripto
+    import seguridad
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    privada = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    publica = privada.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    carpeta = tempfile.mkdtemp()
+    ruta_original = os.path.join(carpeta, "falso.txt")
+    ruta_cifrado = os.path.join(carpeta, "falso.cifrado")
+    with open(ruta_original, "wb") as archivo:
+        archivo.write(b"MENSAJE FALSO DEL ATACANTE")
+
+    llave = os.urandom(32)
+    cripto.cifrar_archivo_camellia(ruta_original, ruta_cifrado, llave)
+    password_cifrado = cripto.cifrar_rsa(llave, llave_receptor)
+    encabezado = {
+        "tipo": "paquete",
+        "meta_cifrada": seguridad.cifrar_meta("", True, llave).hex(),
+        "password_cifrado": password_cifrado.hex(),
+        "hash_sha384": cripto.sha384_mensaje(ruta_original, "", True),
+        "hash_sha512": cripto.sha512_archivo(ruta_cifrado),
+        "hash_blake2": cripto.blake2(password_cifrado),
+    }
+    seguridad.firmar_encabezado(encabezado, privada, publica)
+    return (json.dumps(encabezado) + "\n").encode(), ruta_cifrado, carpeta
 
 
 def reenviar_al_receptor(destino, puerto, linea, ruta_datos):
@@ -158,7 +196,7 @@ def atender(cliente, origen, config, estado):
             estado["paquetes"] += 1
             print(f"\nPaquete #{estado['paquetes']} de {origen}: "
                   f"{os.path.getsize(ruta_datos):,} bytes cifrados")
-            if atacar and config.ataque in ("1", "2", "3", "4", "5", "7", "8"):
+            if atacar and config.ataque in ("1", "2", "3", "4", "5", "7"):
                 linea = alterar_paquete(config.ataque, encabezado, ruta_datos)
             else:
                 print("  Se reenvia sin cambios")
@@ -172,6 +210,27 @@ def atender(cliente, origen, config, estado):
             respuesta = json.dumps({"estado": f"El proxy no pudo conectar con el receptor: {error}",
                                     "reenviar": False}).encode()
 
+        # Ataques 8 y 9: el paquete real ya paso; ahora el atacante manda uno extra por su cuenta
+        if tipo == "paquete" and atacar and config.ataque in ("8", "9"):
+            mostrar_respuesta("  Respuesta al paquete REAL:", respuesta)
+            time.sleep(1)
+            try:
+                if config.ataque == "8":
+                    print("  *** Se manda OTRA VEZ la misma copia del paquete (replay)")
+                    extra = reenviar_al_receptor(config.receptor, config.puerto_receptor, linea, ruta_datos)
+                elif estado.get("llave_receptor"):
+                    print("  *** Se manda un paquete FALSO firmado con la llave del atacante")
+                    linea_falsa, ruta_falsa, carpeta_falsa = paquete_falso(estado["llave_receptor"])
+                    try:
+                        extra = reenviar_al_receptor(config.receptor, config.puerto_receptor, linea_falsa, ruta_falsa)
+                    finally:
+                        shutil.rmtree(carpeta_falsa, ignore_errors=True)
+                else:
+                    extra = b'{"estado": "No se conocia la llave del receptor"}'
+                mostrar_respuesta("  Respuesta al paquete del ATACANTE:", extra)
+            except Exception as error:
+                print("  No se pudo mandar el paquete extra:", error)
+
     # Ataque 6: el emisor recibe la llave del atacante en lugar de la del receptor
     if tipo == "pedir_llave":
         try:
@@ -179,6 +238,7 @@ def atender(cliente, origen, config, estado):
         except Exception:
             datos = {}
         if "llave_publica" in datos:
+            estado["llave_receptor"] = datos["llave_publica"]
             print("  Huella de la llave REAL del receptor:", huella(datos["llave_publica"]))
             if atacar and config.ataque == "6":
                 datos["llave_publica"] = estado["llave_falsa"]
@@ -186,13 +246,17 @@ def atender(cliente, origen, config, estado):
                 print("  *** Se le entrego al emisor la llave FALSA:", huella(estado["llave_falsa"]))
         else:
             print("  Respuesta del receptor:", datos.get("estado", respuesta[:200]))
-    else:
-        try:
-            print("  Respuesta del receptor:", json.loads(respuesta).get("estado"))
-        except Exception:
-            print("  Respuesta del receptor (no es JSON):", respuesta[:200])
+    elif not (tipo == "paquete" and atacar and config.ataque in ("8", "9")):
+        mostrar_respuesta("  Respuesta del receptor:", respuesta)
 
     cliente.sendall(respuesta)
+
+
+def mostrar_respuesta(titulo, respuesta):
+    try:
+        print(titulo, json.loads(respuesta).get("estado"))
+    except Exception:
+        print(titulo, "(no es JSON)", respuesta[:200])
 
 
 def preguntar(config):
@@ -226,7 +290,7 @@ def preguntar(config):
 def main():
     parser = argparse.ArgumentParser(description="Proxy atacante para probar CryptoLink")
     parser.add_argument("--receptor", help="IP del receptor real")
-    parser.add_argument("--ataque", help="Numero de ataque (0 a 8)")
+    parser.add_argument("--ataque", help="Numero de ataque (0 a 9)")
     parser.add_argument("--aplicar", choices=["primero", "todos"], help="A que paquetes se aplica")
     parser.add_argument("--escuchar", default="0.0.0.0", help="IP donde escucha el proxy")
     parser.add_argument("--puerto", type=int, default=PUERTO, help="Puerto donde escucha el proxy")

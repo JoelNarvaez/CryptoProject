@@ -5,3 +5,6 @@ macs_autorizadas.json
 historial.json
 recibidos/
 temporal/
+llave_privada.protegida
+llave_privada.protegida.tmp
+ids_recibidos.json

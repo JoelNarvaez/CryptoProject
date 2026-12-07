@@ -1,10 +1,17 @@
 # Registro de MAC autorizadas.
 # Solo los equipos registrados aqui pueden enviar o recibir mensajes.
 # Se guardan en el archivo macs_autorizadas.json
+#
+# Ademas, cada equipo "recuerda" la huella de su llave publica la primera vez que se comunica
+# (igual que SSH). Si despues llega otra llave para esa MAC, es una posible suplantacion.
+# Para aceptar una llave nueva a proposito (por ejemplo, el otro equipo regenero su llave),
+# se borra la MAC y se vuelve a registrar.
 
+import hashlib
 import json
 import os
 import re
+import threading
 
 import red
 
@@ -35,6 +42,25 @@ def guardar(lista):
         json.dump(lista, archivo, indent=2)
 
 
+_candado = threading.Lock()  # el receptor puede atender varias conexiones a la vez
+
+
+def revisar_llave(mac, llave_publica_texto):
+    # Devuelve "nueva" (primera vez, se guarda), "igual" (es la que se conocia)
+    # o "distinta" (otra llave para esa MAC: posible suplantacion) o "sin_registro"
+    huella = hashlib.sha256(llave_publica_texto.encode()).hexdigest()
+    with _candado:
+        lista = cargar()
+        for registro in lista:
+            if normalizar(registro["mac"]) == normalizar(mac):
+                if not registro.get("huella"):
+                    registro["huella"] = huella
+                    guardar(lista)
+                    return "nueva"
+                return "igual" if registro["huella"] == huella else "distinta"
+    return "sin_registro"
+
+
 def esta_autorizada(mac):
     if not mac:
         return False
@@ -44,12 +70,20 @@ def esta_autorizada(mac):
     return False
 
 
+def huella_corta(huella):
+    # Mismo formato que cripto.huella: 12 pares, por ejemplo 3F:A2:...
+    corta = huella[:24].upper()
+    return ":".join(corta[i:i + 2] for i in range(0, len(corta), 2))
+
+
 def ver():
     lista = cargar()
     if not lista:
         print("  (no hay MAC registradas)")
     for numero, registro in enumerate(lista, start=1):
-        print(f"  {numero}) {registro.get('nombre', '')}  -  {registro['mac']}")
+        huella = registro.get("huella")
+        llave = "llave " + huella_corta(huella) if huella else "llave aun no conocida"
+        print(f"  {numero}) {registro.get('nombre', '')}  -  {registro['mac']}  ({llave})")
 
 
 def menu():

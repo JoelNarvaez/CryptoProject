@@ -6,9 +6,9 @@
 <title>CryptoLink</title>
 <link rel="stylesheet" href="estilos.css">
 <script>
-  // Aplica el tema guardado antes de pintar, para que no parpadee. Si no hay, arranca en oscuro
-  var t = 'dark';
-  try { t = localStorage.getItem('cryptolink-modo') || 'dark'; } catch (e) {}
+  // Aplica el tema guardado antes de pintar, para que no parpadee. Si no hay, arranca en claro
+  var t = 'light';
+  try { t = localStorage.getItem('cryptolink-modo') || 'light'; } catch (e) {}
   document.documentElement.dataset.theme = t;
 </script>
 </head>
@@ -16,20 +16,15 @@
 
 <!-- Iconos (se usan con <svg><use href="#i-nombre"/></svg>) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="g-acento" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="stop-a"/><stop offset="1" class="stop-b"/></linearGradient>
-    <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-area-a"/><stop offset="1" class="stop-area-b"/></linearGradient>
-    <linearGradient id="g-rosa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop-rosa-a"/><stop offset="1" class="stop-rosa-b"/></linearGradient>
-    <filter id="f-brillo" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
-  </defs>
-  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
   <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
-  <symbol id="i-recibir" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
-  <symbol id="i-red" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
-  <symbol id="i-registro" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-recibir" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-equipos" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+  <symbol id="i-registro" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-config" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-escudo-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-  <symbol id="i-escudo-candado" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.2 11V9.6a1.8 1.8 0 0 1 3.6 0V11"/></symbol>
   <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
   <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -39,6 +34,7 @@
   <symbol id="i-ojo-no" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></symbol>
   <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-archivo-candado" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><rect x="8.5" y="13" width="7" height="5" rx="1"/><path d="M10 13v-1.5a2 2 0 0 1 4 0V13"/></symbol>
   <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
   <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
   <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
@@ -52,7 +48,20 @@
   <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
   <symbol id="i-flecha-arriba" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-flecha-abajo" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-flecha-der" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevron-izq" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-puntos" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-enchufe" viewBox="0 0 24 24"><path d="M9 7V2M15 7V2"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+  <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-sello" viewBox="0 0 24 24"><path d="M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/><path d="m8.5 13.5-1.5 8.5 5-3 5 3-1.5-8.5"/></symbol>
+  <symbol id="i-paquete" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-adelantar" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7z"/><path d="m13 5 7 7-7 7z"/></symbol>
+  <symbol id="i-editar" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
 </svg>
 
 <div class="app">
@@ -60,154 +69,103 @@
   <!-- ============ BARRA LATERAL ============ -->
   <aside class="lateral">
     <div class="marca">
-      <div class="logo"><svg><use href="#i-escudo-candado"/></svg></div>
-      <div>
-        <div class="marca-nombre">CryptoLink</div>
-        <div class="marca-equipo" id="marca-equipo">Comunicación segura</div>
-      </div>
+      <div class="logo"><svg><use href="#i-escudo-check"/></svg></div>
+      <div class="marca-nombre">CryptoLink</div>
     </div>
 
     <nav class="menu" id="menu">
-      <button class="menu-item activo" data-pagina="panel"><svg><use href="#i-panel"/></svg><span>Panel</span></button>
-      <button class="menu-item" data-pagina="enviar"><svg><use href="#i-enviar"/></svg><span>Enviar</span><span class="menu-insignia" id="insignia-enviar" hidden></span></button>
-      <button class="menu-item" data-pagina="recibir"><svg><use href="#i-recibir"/></svg><span>Recibir</span><span class="menu-insignia" id="insignia-recibir" hidden></span></button>
-      <button class="menu-item" data-pagina="macs"><svg><use href="#i-red"/></svg><span>Equipos autorizados</span></button>
+      <button class="menu-item activo" data-pagina="panel"><svg><use href="#i-inicio"/></svg><span>Inicio</span></button>
+      <button class="menu-item solo-emisor" data-pagina="enviar"><svg><use href="#i-enviar"/></svg><span>Enviar</span><span class="menu-insignia" id="insignia-enviar" hidden></span></button>
+      <button class="menu-item solo-receptor" data-pagina="recibir"><svg><use href="#i-recibir"/></svg><span>Recibir</span><span class="menu-insignia" id="insignia-recibir" hidden></span></button>
+      <button class="menu-item" data-pagina="macs"><svg><use href="#i-equipos"/></svg><span>Equipos</span></button>
       <button class="menu-item" data-pagina="registro"><svg><use href="#i-registro"/></svg><span>Registro</span></button>
+      <button class="menu-item" data-pagina="config"><svg><use href="#i-config"/></svg><span>Configuración</span></button>
     </nav>
 
-    <div class="lateral-pie">
-      <button class="boton-tema" id="boton-tema" title="Cambiar entre modo claro y oscuro">
-        <svg class="icono-sol"><use href="#i-sol"/></svg>
-        <svg class="icono-luna"><use href="#i-luna"/></svg>
-        <span class="texto-claro">Modo oscuro</span>
-        <span class="texto-oscuro">Modo claro</span>
-      </button>
-    </div>
+    <button class="usuario" id="boton-usuario" title="Ir a Configuración">
+      <span class="usuario-avatar"><svg><use href="#i-usuario"/></svg></span>
+      <span class="usuario-nombre" id="marca-equipo">Este equipo</span>
+      <span class="usuario-punto" id="usuario-punto" title="Receptor detenido"></span>
+    </button>
   </aside>
 
   <!-- ============ CONTENIDO ============ -->
   <main class="principal">
     <header class="barra">
       <div>
-        <h1 id="titulo-pagina">Panel</h1>
-        <p id="subtitulo-pagina">Resumen de la actividad de este equipo</p>
+        <h1 id="titulo-pagina">Inicio</h1>
+        <p id="subtitulo-pagina">Resumen de tu actividad y estado del equipo</p>
       </div>
-      <div class="barra-acciones">
-        <button class="estado-receptor" id="chip-receptor" title="Ir a Recibir">
-          <span class="punto"></span><span id="chip-receptor-texto">Receptor detenido</span>
-        </button>
-        <div class="equipo-mini">
-          <svg><use href="#i-monitor"/></svg>
-          <span id="barra-equipo">—</span>
-        </div>
-      </div>
+      <button class="estado-receptor solo-receptor" id="chip-receptor" title="Ir a Recibir">
+        <span class="punto"></span><span id="chip-receptor-texto">Receptor detenido</span>
+      </button>
     </header>
 
     <section class="contenido">
 
-      <!-- ============ PANEL ============ -->
+      <!-- ============ INICIO ============ -->
       <div class="pagina activa" id="pagina-panel">
         <div class="rejilla-panel">
 
-          <article class="tarjeta hero">
-            <div class="hero-estado">
-              <div class="hero-texto">
-                <div class="hero-titulo"><span class="hero-punto" id="hero-punto"></span><span id="hero-titulo">Receptor detenido</span></div>
-                <p class="hero-sub" id="hero-sub">Puedes enviar, pero nadie te puede mandar nada hasta que lo inicies.</p>
-              </div>
-              <div class="hero-acciones">
-                <button class="boton boton-fantasma" id="hero-receptor"><svg><use href="#i-play"/></svg><span>Iniciar receptor</span></button>
-                <button class="boton boton-principal" id="hero-enviar"><svg><use href="#i-enviar"/></svg>Enviar mensaje</button>
+          <section class="estado-banner" id="estado-banner">
+            <div class="banner-icono" id="hero-punto"><svg><use href="#i-check"/></svg></div>
+            <div class="banner-texto">
+              <p class="saludo" id="saludo">Hola</p>
+              <h2 id="hero-titulo">Listo para enviar</h2>
+              <p id="hero-sub">Receptor detenido</p>
+              <div class="banner-acciones">
+                <button class="boton boton-principal solo-emisor" id="hero-enviar"><svg><use href="#i-enviar"/></svg>Enviar algo</button>
+                <button class="boton boton-blanco solo-receptor" id="hero-receptor"><svg><use href="#i-play"/></svg><span>Iniciar receptor</span></button>
               </div>
             </div>
-            <div class="hero-stats">
-              <div class="hero-stat"><strong id="stat-enviados">0</strong><span>enviados íntegros</span></div>
-              <div class="hero-stat"><strong id="stat-recibidos">0</strong><span>recibidos íntegros</span></div>
-              <div class="hero-stat alerta"><strong id="stat-alertas">0</strong><span>ataques detenidos</span></div>
+            <div class="banner-dibujo" aria-hidden="true">
+              <svg class="dibujo-laptop" viewBox="0 0 160 110"><rect x="26" y="8" width="108" height="72" rx="7"/><path d="M8 92h144l-10 10H18z"/><path class="escudito" d="M80 24s16-6 16-6v14c0 12-16 20-16 20s-16-8-16-20V18z"/><path class="escudito-check" d="m73 35 5 5 9-9"/></svg>
             </div>
+          </section>
+
+          <div class="cifras">
+            <div class="cifra"><span class="cifra-icono"><svg><use href="#i-enviar"/></svg></span><div><strong id="stat-enviados">0</strong><small>Envíos</small></div></div>
+            <div class="cifra"><span class="cifra-icono"><svg><use href="#i-recibir"/></svg></span><div><strong id="stat-recibidos">0</strong><small>Recibidos</small></div></div>
+            <div class="cifra"><span class="cifra-icono"><svg><use href="#i-escudo"/></svg></span><div><strong id="stat-alertas">0</strong><small>Alteraciones detenidas</small></div></div>
+          </div>
+
+          <article class="tarjeta actividad">
+            <div class="tarjeta-cabecera">
+              <div class="tarjeta-titulo">Actividad reciente</div>
+              <button class="enlace" id="ver-todo">Ver todo</button>
+            </div>
+            <ul class="movimientos" id="tabla-actividad"></ul>
+            <div class="vacio" id="actividad-vacia">Todavía no has enviado ni recibido nada. Lo que hagas aparecerá aquí.</div>
           </article>
 
           <article class="tarjeta integridad">
             <div class="tarjeta-cabecera">
-              <div>
-                <div class="tarjeta-titulo">Integridad</div>
-                <div class="tarjeta-sub">Paquetes que llegaron a este equipo</div>
-              </div>
+              <div class="tarjeta-titulo">Lo que te han mandado</div>
             </div>
-            <div class="dona" id="dona-integridad"></div>
-            <div class="leyenda">
-              <span><i class="bolita acento"></i>Íntegros</span>
-              <span><i class="bolita rosa"></i>Bloqueados</span>
-            </div>
-            <div class="separador"></div>
-            <div class="mini-titulo">Dónde se detuvieron</div>
+            <div id="dona-integridad"></div>
+            <div class="mini-titulo">Dónde se detuvieron los problemas</div>
             <ul class="detecciones" id="detecciones"></ul>
-          </article>
-
-          <article class="tarjeta semana">
-            <div class="tarjeta-cabecera">
-              <div>
-                <div class="tarjeta-titulo">Últimos 7 días</div>
-                <div class="tarjeta-sub">Transferencias por día</div>
-              </div>
-              <div class="leyenda">
-                <span><i class="bolita acento"></i>Enviados</span>
-                <span><i class="bolita rosa"></i>Recibidos</span>
-              </div>
-            </div>
-            <div class="grafica-semana" id="grafica-semana"></div>
-          </article>
-
-          <article class="tarjeta actividad">
-            <div class="tarjeta-cabecera">
-              <div>
-                <div class="tarjeta-titulo">Actividad reciente</div>
-                <div class="tarjeta-sub">Solo datos de la transferencia, nunca el contenido</div>
-              </div>
-              <button class="boton boton-fantasma boton-chico" id="boton-borrar-historial"><svg><use href="#i-basura"/></svg>Borrar historial</button>
-            </div>
-            <div class="tabla-contenedor">
-              <table class="tabla">
-                <thead><tr><th>Hora</th><th>Dirección</th><th>Contenido</th><th>Tamaño</th><th>Equipo</th><th>Resultado</th></tr></thead>
-                <tbody id="tabla-actividad"></tbody>
-              </table>
-              <div class="vacio" id="actividad-vacia">Todavía no hay transferencias. Las que hagas aparecerán aquí.</div>
-            </div>
-          </article>
-
-          <article class="tarjeta equipo">
-            <div class="tarjeta-cabecera">
-              <div>
-                <div class="tarjeta-titulo">Este equipo</div>
-                <div class="tarjeta-sub">Datos que le das a la otra PC</div>
-              </div>
-              <span class="pildora" id="equipo-puerto">Puerto 5050</span>
-            </div>
-            <div class="interfaces" id="interfaces-panel"></div>
-            <div class="huella">
-              <div class="huella-titulo"><svg><use href="#i-llave"/></svg>Huella de la llave pública RSA</div>
-              <code id="huella-llave">—</code>
-            </div>
           </article>
 
         </div>
       </div>
 
       <!-- ============ ENVIAR ============ -->
-      <div class="pagina" id="pagina-enviar">
-        <div class="rejilla-dos">
+      <div class="pagina" id="pagina-enviar" data-vista="formulario">
 
+        <!-- Vista 1: el formulario -->
+        <div class="envio-formulario">
           <article class="tarjeta formulario">
             <section class="seccion">
-              <div class="seccion-cabeza"><span class="seccion-num">1</span>Destino</div>
-              <div class="campo">
-                <label for="campo-ip">IP del equipo receptor</label>
-                <div class="campo-con-boton">
-                  <input id="campo-ip" class="entrada mono" placeholder="Ej. 192.168.137.20" autocomplete="off" spellcheck="false">
-                  <button class="boton boton-suave" id="boton-verificar"><svg><use href="#i-buscar"/></svg>Verificar</button>
+              <div class="seccion-cabeza"><span class="seccion-num">1</span>Destinatario</div>
+              <div class="campo-con-boton">
+                <div class="entrada-icono">
+                  <input id="campo-ip" class="entrada mono" placeholder="IP del otro equipo, ej. 192.168.1.40" autocomplete="off" spellcheck="false">
+                  <span class="entrada-ok" id="ip-ok" hidden><svg><use href="#i-check"/></svg></span>
                 </div>
-                <div class="verificacion" id="verificacion" hidden></div>
+                <button class="boton boton-suave" id="boton-verificar"><svg><use href="#i-buscar"/></svg>Verificar</button>
               </div>
+              <div class="verificacion" id="verificacion" hidden></div>
             </section>
 
             <section class="seccion">
@@ -218,57 +176,52 @@
                 </div>
               </div>
               <div id="modo-mensaje">
-                <textarea id="campo-mensaje" class="entrada" rows="4" placeholder="Escribe el mensaje confidencial…"></textarea>
+                <textarea id="campo-mensaje" class="entrada" rows="4" placeholder="Escribe tu mensaje…"></textarea>
                 <div class="contador" id="contador-mensaje">0 bytes</div>
               </div>
               <div id="modo-archivo" hidden>
                 <button class="zona-archivo" id="boton-archivo">
-                  <div class="zona-icono"><svg><use href="#i-archivo"/></svg></div>
-                  <div class="zona-texto">
+                  <span class="zona-icono"><svg><use href="#i-archivo"/></svg></span>
+                  <span class="zona-texto">
                     <strong id="archivo-nombre">Seleccionar archivo</strong>
-                    <span id="archivo-detalle">Hasta 1 GB · se procesa por bloques de 1 MB</span>
-                  </div>
+                    <span id="archivo-detalle">Hasta 1 GB</span>
+                  </span>
                 </button>
                 <div class="medidor" id="medidor-archivo" hidden><div class="medidor-relleno" id="medidor-archivo-relleno"></div></div>
               </div>
             </section>
 
             <section class="seccion">
-              <div class="seccion-cabeza"><span class="seccion-num">3</span>Password</div>
+              <div class="seccion-cabeza"><span class="seccion-num">3</span>Contraseña</div>
               <div class="campo-doble">
-                <div class="campo">
-                  <label for="campo-password">Password</label>
-                  <div class="entrada-icono">
-                    <input id="campo-password" class="entrada" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
-                    <button class="ver-password" data-objetivo="campo-password" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
-                  </div>
+                <div class="entrada-icono">
+                  <input id="campo-password" class="entrada" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                  <button class="ver-password" data-objetivo="campo-password" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
                 </div>
-                <div class="campo">
-                  <label for="campo-password2">Confirmar</label>
-                  <div class="entrada-icono">
-                    <input id="campo-password2" class="entrada" type="password" placeholder="Repite el password" autocomplete="new-password">
-                    <button class="ver-password" data-objetivo="campo-password2" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
-                  </div>
+                <div class="entrada-icono">
+                  <input id="campo-password2" class="entrada" type="password" placeholder="Repítela" autocomplete="new-password">
+                  <button class="ver-password" data-objetivo="campo-password2" title="Mostrar u ocultar"><svg><use href="#i-ojo"/></svg></button>
                 </div>
               </div>
               <div class="fuerza" id="fuerza">
                 <div class="fuerza-barras"><i></i><i></i><i></i><i></i></div>
-                <span id="fuerza-texto">Se transforma con PBKDF2 (200,000 vueltas); nunca viaja tal cual</span>
+                <span id="fuerza-texto">No viaja por la red: se convierte en la llave con PBKDF2</span>
               </div>
             </section>
 
             <details class="avanzado" id="avanzado">
               <summary>
-                <svg><use href="#i-alerta"/></svg>
-                <span>Simulador de ataques</span>
+                <svg><use href="#i-escudo"/></svg>
+                <span>Detalles de seguridad</span>
                 <span class="avanzado-valor" id="ataque-elegido">Sin ataque</span>
+                <svg class="avanzado-flecha"><use href="#i-chevron"/></svg>
               </summary>
-              <p class="avanzado-nota">Altera el paquete solo en el primer intento, para mostrar que el receptor lo detecta y se recupera.</p>
+              <p class="avanzado-nota">Para la demostración: altera el paquete solo en el primer intento, y verás que el receptor lo detecta y se recupera.</p>
               <div class="ataques" id="selector-ataque">
                 <button class="ataque activo" data-ataque="0"><strong>Sin ataque</strong><span>Envío normal</span></button>
                 <button class="ataque" data-ataque="1"><strong>Password cifrado</strong><span>Lo detecta BLAKE2</span></button>
                 <button class="ataque" data-ataque="2"><strong>Mensaje cifrado</strong><span>Lo detecta SHA-512</span></button>
-                <button class="ataque" data-ataque="3"><strong>Mensaje + SHA-512</strong><span>Lo detecta SHA-384</span></button>
+                <button class="ataque" data-ataque="3"><strong>Mensaje + SHA-512</strong><span>Lo detecta la firma</span></button>
               </div>
             </details>
 
@@ -277,148 +230,262 @@
             </button>
           </article>
 
-          <article class="tarjeta proceso">
-            <div class="tarjeta-cabecera">
-              <div>
-                <div class="tarjeta-titulo">Proceso de envío</div>
-                <div class="tarjeta-sub" id="envio-sub">Aparece aquí paso a paso al enviar</div>
-              </div>
-              <div class="intentos" id="intentos" title="Intentos (máximo 3)"><i></i><i></i><i></i></div>
-            </div>
-            <div class="banda-ataque" id="banda-ataque" hidden><svg><use href="#i-alerta"/></svg><span></span></div>
-            <ol class="linea-tiempo" id="linea-envio"></ol>
-            <div class="resultado" id="resultado-envio" hidden></div>
-          </article>
+          <aside class="tarjeta como-funciona">
+            <div class="tarjeta-titulo">Qué va a pasar</div>
+            <p class="tarjeta-sub">Cuando presiones enviar, esta pantalla te enseña cada paso mientras ocurre.</p>
+            <ol class="mini-pasos" id="mini-pasos"></ol>
+          </aside>
+        </div>
 
+        <!-- Vista 2: el proceso en vivo -->
+        <div class="envio-proceso">
+          <article class="tarjeta proceso" id="proceso-envio">
+            <div class="proceso-cabeza">
+              <div class="proceso-que">
+                <span class="proceso-que-icono" data-p="icono"><svg><use href="#i-mensaje"/></svg></span>
+                <div>
+                  <strong data-p="titulo">Mensaje</strong>
+                  <small data-p="sub">Preparando…</small>
+                </div>
+              </div>
+              <div class="intentos" data-p="intentos" title="Intentos (máximo 3)"><span>Intento</span><i></i><i></i><i></i></div>
+            </div>
+
+            <ol class="pasador" data-p="pasador"></ol>
+            <div class="avance"><div class="avance-relleno" data-p="avance"></div></div>
+
+            <div class="escenario" data-p="escenario"></div>
+
+            <div class="proceso-pie">
+              <button class="boton boton-fantasma boton-chico" data-p="anterior" title="Flecha izquierda"><svg><use href="#i-chevron-izq"/></svg>Anterior</button>
+              <div class="pie-centro">
+                <button class="proceso-modo" data-p="modo"><span class="punto"></span>En vivo</button>
+                <div class="presentacion" title="Para presentar: velocidad de las escenas y modo paso a paso">
+                  <div class="segmentado chico" data-control="velocidad">
+                    <button data-vel="lento">Lento</button><button data-vel="normal">Normal</button><button data-vel="rapido">Rápido</button>
+                  </div>
+                  <button class="interruptor" data-control="paso-a-paso"><span class="interruptor-bola"></span>Paso a paso</button>
+                </div>
+              </div>
+              <button class="boton boton-fantasma boton-chico" data-p="siguiente" title="Flecha derecha">Siguiente<svg><use href="#i-chevron"/></svg></button>
+            </div>
+          </article>
         </div>
       </div>
 
       <!-- ============ RECIBIR ============ -->
       <div class="pagina" id="pagina-recibir">
-        <div class="rejilla-dos">
+        <div class="rejilla-recibir">
 
-          <div class="columna">
-            <article class="tarjeta receptor">
-              <div class="radar" id="radar">
-                <div class="radar-centro"><svg><use href="#i-wifi"/></svg></div>
+          <article class="tarjeta receptor">
+            <div class="receptor-fila">
+              <div class="radar" id="radar"><div class="radar-centro"><svg><use href="#i-wifi"/></svg></div></div>
+              <div class="receptor-textos">
+                <div class="receptor-estado" id="receptor-estado">Receptor detenido</div>
+                <div class="receptor-sub" id="receptor-sub">Inícialo para que otro equipo te pueda enviar</div>
               </div>
-              <div class="receptor-estado" id="receptor-estado">Receptor detenido</div>
-              <div class="receptor-sub" id="receptor-sub">Inícialo para que otro equipo te pueda enviar mensajes</div>
-              <button class="boton boton-principal boton-grande" id="boton-receptor">
-                <svg><use href="#i-play"/></svg><span>Iniciar receptor</span>
-              </button>
-            </article>
+              <button class="boton boton-principal" id="boton-receptor"><svg><use href="#i-play"/></svg><span>Iniciar</span></button>
+            </div>
+            <div class="mini-titulo">Pásale esto a quien te va a escribir</div>
+            <div class="interfaces" id="interfaces-recibir"></div>
+          </article>
 
-            <article class="tarjeta">
-              <div class="tarjeta-cabecera">
-                <div>
-                  <div class="tarjeta-titulo">Datos para el emisor</div>
-                  <div class="tarjeta-sub">El emisor necesita tu IP y registrar tu MAC</div>
-                </div>
-              </div>
-              <div class="interfaces" id="interfaces-recibir"></div>
-            </article>
-          </div>
-
-          <div class="columna">
-            <article class="tarjeta proceso">
-              <div class="tarjeta-cabecera">
-                <div>
-                  <div class="tarjeta-titulo">Validación del paquete</div>
-                  <div class="tarjeta-sub" id="recepcion-sub">Se valida antes de descifrar: 9 → 11 → 12 → 10 → 13</div>
-                </div>
-              </div>
-              <ol class="linea-tiempo" id="linea-recepcion"></ol>
-              <div class="resultado" id="resultado-recepcion" hidden></div>
-            </article>
-
-            <article class="tarjeta">
-              <div class="tarjeta-cabecera">
-                <div>
-                  <div class="tarjeta-titulo">Bandeja de entrada</div>
-                  <div class="tarjeta-sub">Mensajes de esta sesión (no se guardan en disco)</div>
-                </div>
-                <button class="boton boton-fantasma boton-chico" id="boton-carpeta"><svg><use href="#i-carpeta"/></svg>Abrir carpeta</button>
-              </div>
-              <div class="bandeja" id="bandeja"></div>
-              <div class="vacio" id="bandeja-vacia">Aún no llega ningún mensaje.</div>
-            </article>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- ============ EQUIPOS AUTORIZADOS ============ -->
-      <div class="pagina" id="pagina-macs">
-        <div class="rejilla-dos rejilla-macs">
-
-          <div class="columna">
-            <article class="tarjeta formulario">
-              <div class="tarjeta-cabecera">
-                <div>
-                  <div class="tarjeta-titulo">Registrar equipo</div>
-                  <div class="tarjeta-sub">Solo las MAC registradas pueden enviar o recibir</div>
-                </div>
-              </div>
-              <div class="campo">
-                <label for="campo-mac-nombre">Nombre del equipo</label>
-                <input id="campo-mac-nombre" class="entrada" placeholder="Ej. Laptop del profe" autocomplete="off">
-              </div>
-              <div class="campo">
-                <label for="campo-mac">Dirección MAC</label>
-                <input id="campo-mac" class="entrada mono" placeholder="AA-BB-CC-DD-EE-FF" maxlength="17" autocomplete="off" spellcheck="false">
-              </div>
-              <button class="boton boton-principal" id="boton-registrar-mac"><svg><use href="#i-mas"/></svg><span>Registrar MAC</span></button>
-            </article>
-
-            <article class="tarjeta">
-              <div class="tarjeta-cabecera">
-                <div>
-                  <div class="tarjeta-titulo">MAC de este equipo</div>
-                  <div class="tarjeta-sub">Regístrala si vas a probar emisor y receptor en la misma PC</div>
-                </div>
-              </div>
-              <div class="interfaces" id="interfaces-macs"></div>
-            </article>
-          </div>
-
-          <article class="tarjeta">
+          <article class="tarjeta bandeja-tarjeta">
             <div class="tarjeta-cabecera">
               <div>
-                <div class="tarjeta-titulo">Lista blanca</div>
-                <div class="tarjeta-sub" id="macs-sub">0 equipos autorizados</div>
+                <div class="tarjeta-titulo">Recibidos</div>
+                <div class="tarjeta-sub">Los mensajes de texto no se guardan al cerrar</div>
               </div>
+              <button class="boton boton-fantasma boton-chico" id="boton-carpeta"><svg><use href="#i-carpeta"/></svg>Abrir carpeta</button>
             </div>
-            <div class="lista-macs" id="lista-macs"></div>
-            <div class="vacio" id="macs-vacia">No hay MAC registradas, así que se rechazan todas las conexiones. Registra la del otro equipo para empezar.</div>
+            <div class="bandeja" id="bandeja"></div>
+            <div class="vacio" id="bandeja-vacia">Todavía no te llega nada.</div>
           </article>
 
         </div>
+
+        <div class="mini-titulo titulo-seccion">Proceso de verificación <span>· nada se abre sin revisarlo antes: 9 → 11 → firma → 12 → 10 → 13</span></div>
+        <article class="tarjeta proceso" id="proceso-recepcion">
+            <div class="proceso-cabeza">
+              <div class="proceso-que">
+                <span class="proceso-que-icono" data-p="icono"><svg><use href="#i-escudo-check"/></svg></span>
+                <div>
+                  <strong data-p="titulo">Esperando paquetes</strong>
+                  <small data-p="sub">Cuando te manden algo, aquí verás cada revisión</small>
+                </div>
+              </div>
+              
+            </div>
+
+            <ol class="pasador" data-p="pasador"></ol>
+            <div class="avance"><div class="avance-relleno" data-p="avance"></div></div>
+
+            <div class="escenario" data-p="escenario"></div>
+
+            <div class="proceso-pie">
+              <button class="boton boton-fantasma boton-chico" data-p="anterior" title="Flecha izquierda"><svg><use href="#i-chevron-izq"/></svg>Anterior</button>
+              <div class="pie-centro">
+                <button class="proceso-modo" data-p="modo"><span class="punto"></span>En vivo</button>
+                <div class="presentacion" title="Para presentar: velocidad de las escenas y modo paso a paso">
+                  <div class="segmentado chico" data-control="velocidad">
+                    <button data-vel="lento">Lento</button><button data-vel="normal">Normal</button><button data-vel="rapido">Rápido</button>
+                  </div>
+                  <button class="interruptor" data-control="paso-a-paso"><span class="interruptor-bola"></span>Paso a paso</button>
+                </div>
+              </div>
+              <button class="boton boton-fantasma boton-chico" data-p="siguiente" title="Flecha derecha">Siguiente<svg><use href="#i-chevron"/></svg></button>
+            </div>
+          </article>
+      </div>
+
+      <!-- ============ EQUIPOS ============ -->
+      <div class="pagina" id="pagina-macs">
+        <div class="macs-cabeza">
+          <p class="tarjeta-sub" id="macs-sub">0 equipos autorizados</p>
+          <button class="boton boton-principal" id="boton-agregar"><svg><use href="#i-mas"/></svg>Agregar equipo</button>
+        </div>
+
+        <article class="tarjeta formulario agregar" id="caja-agregar" hidden>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="campo-mac-nombre">Nombre del equipo</label>
+              <input id="campo-mac-nombre" class="entrada" placeholder="Ej. Laptop del profe" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="campo-mac">Dirección MAC</label>
+              <input id="campo-mac" class="entrada mono" placeholder="AA-BB-CC-DD-EE-FF" maxlength="17" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="agregar-pie">
+            <button class="boton boton-fantasma" id="boton-cancelar-mac">Cancelar</button>
+            <button class="boton boton-principal" id="boton-registrar-mac"><svg><use href="#i-check"/></svg><span>Guardar</span></button>
+          </div>
+          <div class="mini-titulo">¿Vas a probar en esta misma PC? Registra tu propia MAC</div>
+          <div class="interfaces" id="interfaces-macs"></div>
+        </article>
+
+        <article class="tarjeta">
+          <div class="lista-macs" id="lista-macs"></div>
+          <div class="vacio" id="macs-vacia">Tu lista está vacía, así que nadie se puede conectar. Agrega la MAC del otro equipo para empezar.</div>
+        </article>
       </div>
 
       <!-- ============ REGISTRO ============ -->
       <div class="pagina" id="pagina-registro">
-        <article class="tarjeta tarjeta-registro">
-          <div class="tarjeta-cabecera">
-            <div>
-              <div class="tarjeta-titulo">Registro de eventos</div>
-              <div class="tarjeta-sub">Todo lo que hacen el emisor y el receptor en esta sesión</div>
-            </div>
-            <div class="filtros" id="filtros-registro">
-              <button class="activo" data-filtro="todo">Todo</button>
-              <button data-filtro="envio">Envío</button>
-              <button data-filtro="recepcion">Recepción</button>
-              <button data-filtro="alertas">Alertas</button>
-              <button class="filtro-limpiar" id="boton-limpiar-registro" title="Limpiar registro"><svg><use href="#i-basura"/></svg></button>
-            </div>
-          </div>
-          <div class="consola" id="consola"></div>
-          <div class="vacio" id="consola-vacia">Sin eventos todavía.</div>
+        <div class="filtros" id="filtros-registro">
+          <button class="activo" data-filtro="todo">Todo</button>
+          <button data-filtro="envio">Envío</button>
+          <button data-filtro="recepcion">Recepción</button>
+          <button data-filtro="alertas">Alertas</button>
+          <button class="filtro-limpiar" id="boton-limpiar-registro" title="Limpiar registro"><svg><use href="#i-basura"/></svg>Limpiar</button>
+        </div>
+        <article class="tarjeta">
+          <ol class="consola" id="consola"></ol>
+          <div class="vacio" id="consola-vacia">Aquí aparecerá cada paso en cuanto envíes o recibas algo.</div>
         </article>
+      </div>
+
+      <!-- ============ CONFIGURACION ============ -->
+      <div class="pagina" id="pagina-config">
+        <div class="config">
+          <article class="tarjeta perfil">
+            <span class="perfil-avatar"><svg><use href="#i-usuario"/></svg></span>
+            <div>
+              <strong id="config-equipo">Este equipo</strong>
+              <small id="texto-rol">Rol: —</small>
+            </div>
+            <button class="boton boton-fantasma boton-chico" id="boton-rol"><svg><use href="#i-editar"/></svg>Cambiar rol</button>
+          </article>
+
+          <article class="tarjeta ajustes">
+            <div class="ajuste">
+              <span class="ajuste-icono"><svg><use href="#i-enchufe"/></svg></span>
+              <div class="ajuste-texto"><strong>Conexión</strong><small>Puerto de escucha</small></div>
+              <span class="caja-valor mono" id="equipo-puerto">5050</span>
+            </div>
+
+            <div class="ajuste ajuste-columna">
+              <div class="ajuste-fila">
+                <span class="ajuste-icono"><svg><use href="#i-wifi"/></svg></span>
+                <div class="ajuste-texto"><strong>Tus direcciones</strong><small>Clic en la IP o la MAC para copiarla</small></div>
+              </div>
+              <div class="interfaces" id="interfaces-panel"></div>
+            </div>
+
+            <details class="ajuste-desplegable">
+              <summary class="ajuste">
+                <span class="ajuste-icono"><svg><use href="#i-escudo"/></svg></span>
+                <div class="ajuste-texto"><strong>Seguridad</strong><small>Algoritmos y parámetros de cifrado</small></div>
+                <svg class="ajuste-flecha"><use href="#i-chevron"/></svg>
+              </summary>
+              <ul class="algoritmos">
+                <li><b>Camellia-256-CBC</b><span>Cifra el mensaje o el archivo</span></li>
+                <li><b>PBKDF2 · 200,000 vueltas</b><span>Convierte tu contraseña en la llave de Camellia</span></li>
+                <li><b>RSA-2048 OAEP</b><span>Cifra esa llave con la llave pública del receptor</span></li>
+                <li><b>SHA-384</b><span>Huella del original (con nombre y tipo)</span></li>
+                <li><b>SHA-512</b><span>Huella del mensaje cifrado</span></li>
+                <li><b>BLAKE2b</b><span>Huella del password cifrado</span></li>
+                <li><b>RSA-PSS</b><span>Firma del encabezado: quién lo mandó</span></li>
+              </ul>
+              <div class="huella">
+                <div class="huella-titulo"><svg><use href="#i-llave"/></svg>Huella de tu llave (compárala con el otro equipo la primera vez)</div>
+                <button class="huella-valor" id="huella-llave" data-copiar="">—</button>
+              </div>
+            </details>
+
+            <div class="ajuste">
+              <span class="ajuste-icono"><svg><use href="#i-paleta"/></svg></span>
+              <div class="ajuste-texto"><strong>Interfaz</strong><small>Tema de la aplicación</small></div>
+              <div class="segmentado" id="selector-tema">
+                <button data-tema="light"><svg><use href="#i-sol"/></svg>Claro</button>
+                <button data-tema="dark"><svg><use href="#i-luna"/></svg>Oscuro</button>
+              </div>
+            </div>
+
+            <div class="ajuste">
+              <span class="ajuste-icono"><svg><use href="#i-basura"/></svg></span>
+              <div class="ajuste-texto"><strong>Historial</strong><small>Solo guarda qué pasó, nunca el contenido</small></div>
+              <button class="boton boton-peligro boton-chico" id="boton-borrar-historial"><svg><use href="#i-basura"/></svg>Borrar</button>
+            </div>
+          </article>
+        </div>
       </div>
 
     </section>
   </main>
+</div>
+
+<!-- ============ ELEGIR ROL (aparece al abrir) ============ -->
+<div class="selector-rol" id="selector-rol" hidden>
+  <div class="selector-caja" role="dialog" aria-labelledby="selector-titulo">
+    <div class="marca">
+      <div class="logo"><svg><use href="#i-escudo-check"/></svg></div>
+      <div class="marca-nombre">CryptoLink</div>
+    </div>
+    <h2 class="selector-titulo" id="selector-titulo">¿Qué vas a hacer hoy?</h2>
+    <p class="selector-sub">Mensajes y archivos cifrados entre dos equipos</p>
+    <div class="roles">
+      <button class="rol" data-rol="emisor">
+        <span class="rol-icono"><svg><use href="#i-enviar"/></svg></span>
+        <strong>Enviar</strong>
+        <span>Cifras un mensaje o un archivo y se lo mandas a otro equipo</span>
+        <em>Último usado</em>
+      </button>
+      <button class="rol" data-rol="receptor">
+        <span class="rol-icono"><svg><use href="#i-recibir"/></svg></span>
+        <strong>Recibir</strong>
+        <span>Este equipo espera lo que le manden, lo revisa y lo abre. Empieza a escuchar en cuanto lo eliges</span>
+        <em>Último usado</em>
+      </button>
+      <button class="rol" data-rol="ambos">
+        <span class="rol-icono"><svg><use href="#i-equipos"/></svg></span>
+        <strong>Las dos cosas</strong>
+        <span>Envías y recibes desde esta PC. Útil para hacer pruebas tú solo</span>
+        <em>Último usado</em>
+      </button>
+    </div>
+    <p class="selector-nota">Puedes cambiarlo cuando quieras en Configuración.</p>
+  </div>
 </div>
 
 <div class="avisos" id="avisos"></div>
