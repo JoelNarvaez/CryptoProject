@@ -152,6 +152,7 @@ function irA(pagina) {
   $('.principal').scrollTop = 0;
   if (pagina === 'panel') dibujarPanel();
   if (pagina === 'recibir') $('#insignia-recibir').hidden = true;
+  if (pagina === 'macs') cargarMacs(true);  // vuelve a leer la lista (y las llaves) al entrar
 }
 
 function ponerTema(tema) {
@@ -1409,9 +1410,20 @@ function abrirAgregar(abrir) {
   if (abrir) $('#campo-mac-nombre').focus();
 }
 
-async function cargarMacs() {
-  estado.macs = await api().listar_macs();
+async function cargarMacs(soloSiCambio = false) {
+  const lista = await api().listar_macs();
+  // Si no cambio nada no se redibuja (asi no se cierra un menu que este abierto)
+  if (soloSiCambio && JSON.stringify(lista) === JSON.stringify(estado.macs)) return;
+  estado.macs = lista;
   dibujarMacs();
+}
+
+// La llave de un equipo se guarda en disco en cuanto se conoce (al pedirla el emisor o al
+// validar la firma el receptor). Estos eventos avisan que pudo haber una llave nueva en la lista.
+function puedeHaberLlaveNueva(e) {
+  if (e.evento === 'fin') return true;
+  if (e.evento !== 'paso' || e.estado !== 'ok') return false;
+  return (e.canal === 'envio' && e.paso === 1) || (e.canal === 'recepcion' && e.paso === 'firma');
 }
 
 async function registrarMac(nombre, mac) {
@@ -1488,6 +1500,8 @@ async function revisarEventos() {
       if (e.canal === 'envio') eventoEnvio(e);
       else if (e.canal === 'recepcion') eventoRecepcion(e);
     }
+    // Para que la pagina Equipos muestre la llave en cuanto se guarda, sin reiniciar el programa
+    if (eventos.some(puedeHaberLlaveNueva)) cargarMacs(true);
   } catch (error) {
     console.error(error);
   } finally {
