@@ -153,6 +153,7 @@ function irA(pagina) {
   if (pagina === 'panel') dibujarPanel();
   if (pagina === 'recibir') $('#insignia-recibir').hidden = true;
   if (pagina === 'macs') cargarMacs(true);  // vuelve a leer la lista (y las llaves) al entrar
+  if (PAGINAS_CON_DIRECCIONES.includes(pagina)) actualizarDirecciones();
 }
 
 function ponerTema(tema) {
@@ -202,6 +203,31 @@ async function cargarEquipo() {
   $('#equipo-puerto').textContent = estado.equipo.puerto;
   ponerReceptor(estado.equipo.receptor_activo);
   dibujarInterfaces();
+}
+
+// Las IP (y a veces la MAC) de esta PC cambian al pasarse a otra red (por ejemplo, al hotspot o al
+// switch del profe). Se vuelven a leer para no mostrar una IP vieja. Solo se redibuja si cambiaron.
+const PAGINAS_CON_DIRECCIONES = ['recibir', 'macs', 'config'];
+let leyendoDirecciones = false;
+
+async function actualizarDirecciones() {
+  if (leyendoDirecciones || !estado.equipo) return;
+  leyendoDirecciones = true;
+  try {
+    const { interfaces } = await api().datos_equipo();
+    if (JSON.stringify(interfaces) === JSON.stringify(estado.equipo.interfaces)) return;
+    estado.equipo.interfaces = interfaces;
+    estado.macsPropias = new Set(interfaces.map((i) => i.mac));
+    dibujarMacs();  // tambien redibuja las direcciones y la marca "Esta PC" de la lista
+  } catch (error) {
+    console.error(error);
+  } finally {
+    leyendoDirecciones = false;
+  }
+}
+
+function paginaActual() {
+  return document.querySelector('.pagina.activa')?.id.replace('pagina-', '');
 }
 
 // ------------------------- INICIO -------------------------
@@ -1666,6 +1692,8 @@ async function iniciar() {
   await recargarHistorial();
   setInterval(revisarEventos, 250);
   setInterval(() => { envio.avanzar(); recepcion.avanzar(); }, 200);
+  // Mientras se ve una pagina con las direcciones de esta PC, se revisan cada 3 segundos
+  setInterval(() => { if (PAGINAS_CON_DIRECCIONES.includes(paginaActual())) actualizarDirecciones(); }, 3000);
   mostrarSelectorRol();
 }
 
